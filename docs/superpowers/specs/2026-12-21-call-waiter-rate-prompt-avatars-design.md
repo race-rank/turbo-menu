@@ -73,8 +73,8 @@ the same table fails harmlessly, and the UI already shows the call as open.
 - Dialog: "How was your {combo label}?" with the existing `StarRating`. Rating
   calls the existing `rateOrder(...)` (same combo rule as `MyOrders`: first
   item). Toast "Thanks for rating". "Not now" closes it.
-- Not shown while the Santa flyover or any other dialog is open. Shown once per
-  page load at most.
+- Shown once per page load at most, on load, before the customer can open
+  any other dialog. The Santa flyover is not a dialog and does not block it.
 - No rules change: the order rating path already exists.
 
 ## 3. Profile pictures
@@ -112,8 +112,8 @@ characters; no Firestore rules change.
 ### Where it shows
 
 A shared `<Avatar>` component (picture, else initials on the theme colour),
-used in: Account, Friends list rows, friend requests, FriendProfile header,
-pokes received list.
+used in: Account, Friends list rows, friend requests, FriendProfile header.
+(Pokes arrive as toasts, which stay text-only.)
 
 ## Tests
 
@@ -129,6 +129,7 @@ pokes received list.
 
 ## Rollout
 
-One PR. After merge: `firebase deploy --only firestore:rules` and
-`--only storage` to production (explicit, from the merged checkout), then the
-Vercel deploy picks up the web change.
+One PR. Vercel deploys the web on merge, so the rules go first: with the
+user's OK, deploy `--only firestore:rules` and `--only storage` to production
+from the PR branch right before merging (both changes only add access, so the
+live site is unaffected).
