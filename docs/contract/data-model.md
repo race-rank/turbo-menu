@@ -836,8 +836,8 @@ Profile pictures, real accounts only. Implemented in `src/services/avatarService
   is logged, not shown.
 - "Remove" sets `photoURL` back to the Google provider photo if there is one, else `null`.
 
-Rules (`storage.rules`): **read** by any signed-in user. **Create**: caller == `uid`,
-size < 500 KB, `contentType` is `image/webp` or `image/jpeg`. **Delete**: caller == `uid`. No update.
+Rules (`storage.rules`): **read** by any signed-in user. **Create**: caller == `uid`, not a guest
+(`sign_in_provider != 'anonymous'`), size < 500 KB, `contentType` is `image/webp` or `image/jpeg`. **Delete**: caller == `uid`. No update.
 
 ### `friendships/{pairId}`
 

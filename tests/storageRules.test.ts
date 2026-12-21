@@ -87,6 +87,10 @@ describe('storage.rules: profile pictures', () => {
     await assertFails(uploadBytes(ref(bob(), 'avatars/alice-uid/b1.webp'), bytes(), webp));
     await assertFails(uploadBytes(ref(guest(), 'avatars/alice-uid/g1.webp'), bytes(), webp));
   });
+  test('a guest (anonymous sign-in) cannot upload, even into its own folder', async () => {
+    const anon = testEnv.authenticatedContext('anon-uid', { firebase: { sign_in_provider: 'anonymous' } }).storage();
+    await assertFails(uploadBytes(ref(anon, 'avatars/anon-uid/a1.webp'), bytes(), webp));
+  });
   test('jpeg is allowed too: Safari/iOS cannot encode webp from a canvas', async () => {
     await assertSucceeds(uploadBytes(ref(alice(), 'avatars/alice-uid/j1.jpg'), bytes(), { contentType: 'image/jpeg' }));
   });

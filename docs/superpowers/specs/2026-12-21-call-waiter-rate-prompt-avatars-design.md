@@ -101,6 +101,7 @@ the same table fails harmlessly, and the UI already shows the call as open.
 match /avatars/{uid}/{file} {
   allow read: if request.auth != null;
   allow create: if request.auth != null && request.auth.uid == uid
+    && request.auth.token.firebase.sign_in_provider != 'anonymous'
     && request.resource.size < 500 * 1024
     && request.resource.contentType in ['image/webp', 'image/jpeg'];
   allow delete: if request.auth != null && request.auth.uid == uid;
