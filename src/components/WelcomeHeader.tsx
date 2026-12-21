@@ -1,6 +1,9 @@
 import React from 'react';
+import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
+import { SantaFlyover } from '@/components/christmas/SantaFlyover';
 
 export const WelcomeHeader: React.FC = () => {
+  const { christmas } = useSeasonalTheme();
   return (
     <div className="relative py-16 text-center overflow-hidden rounded-lg">
       {/* Background image. An <img> rather than a CSS background so the preload
@@ -23,8 +26,15 @@ export const WelcomeHeader: React.FC = () => {
       {/* Overlay gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-black/70" />
       
+      {christmas && <SantaFlyover />}
+
       {/* Content */}
       <div className="relative z-10 px-4">
+        {christmas && (
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.3em] text-[hsl(var(--xmas-gold))] drop-shadow-md">
+            Merry Christmas
+          </p>
+        )}
         <h1 className="text-4xl font-bold text-white mb-4 drop-shadow-lg tracking-wider">WELCOME TO TURBO</h1>
         <p className="text-white/90 text-base md:text-lg drop-shadow-md leading-relaxed whitespace-pre-line">
 {`Where premium hookah meets creativity.

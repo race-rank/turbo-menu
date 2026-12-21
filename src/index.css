@@ -48,6 +48,72 @@ All colors MUST be HSL.
   }
 }
 
+/*
+ * Christmas theme. Toggled from the admin menu page (menu/theme), applied by
+ * SeasonalThemeProvider as a class on <html> for customer pages only.
+ * Only the palette changes here; the decorations are components.
+ */
+@layer base {
+  :root.theme-christmas {
+    --background: 152 38% 7%;
+    --card: 152 30% 11%;
+    --popover: 152 30% 11%;
+    --secondary: 152 26% 15%;
+    --muted: 152 26% 15%;
+    --border: 152 22% 21%;
+    --input: 152 26% 15%;
+
+    --primary: 356 78% 56%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 356 78% 56%;
+    --accent-foreground: 0 0% 100%;
+    --ring: 356 78% 56%;
+
+    --turbo-teal: 356 78% 56%;
+    --turbo-dark: 152 38% 7%;
+    --turbo-card: 152 30% 11%;
+    --turbo-text: 40 33% 96%;
+    --turbo-muted: 150 10% 70%;
+
+    --xmas-gold: 43 90% 62%;
+  }
+
+  :root.theme-christmas main h2 {
+    color: hsl(var(--xmas-gold));
+  }
+}
+
+.xmas-flake {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fff;
+  filter: blur(0.4px);
+  animation-name: xmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes xmas-snow-fall {
+  from { transform: translate3d(0, -110vh, 0); }
+  50% { transform: translate3d(14px, -5vh, 0); }
+  to { transform: translate3d(0, 110vh, 0); }
+}
+
+.xmas-sleigh-fly {
+  animation: xmas-sleigh-fly 6.5s ease-in-out 0.8s both;
+}
+
+@keyframes xmas-sleigh-fly {
+  0% { transform: translate(-110%, 6px) rotate(-4deg); }
+  50% { transform: translate(40vw, 0) rotate(-1deg); }
+  100% { transform: translate(110vw, -6px) rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-flake { animation: none; }
+  .xmas-sleigh-fly { animation: none; }
+}
+
 @layer base {
   * {
     @apply border-border;
