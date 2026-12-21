@@ -31,6 +31,8 @@ import { diffNewOrders } from '@/services/adminSession';
 // staff missed. Kept here they ring once when the feed comes back, while the
 // orders already on screen stay quiet.
 let knownOrderIds: Set<string> | null = null;
+// The same for waiter calls, for the same reason.
+const seenWaiterCalls: { current: Set<string> | null } = { current: null };
 
 const Admin = () => {
   const [orders, setOrders] = useState<OrderDetails[]>([]);
@@ -269,7 +271,14 @@ const Admin = () => {
         </div>
       </header>
 
-      {uid && isAdmin && <WaiterCallsPanel onNewCall={playWaiterCallSound} />}
+      {uid && isAdmin && (
+        <WaiterCallsPanel
+          onNewCall={playWaiterCallSound}
+          onError={reportError}
+          retryToken={retryToken}
+          seen={seenWaiterCalls}
+        />
+      )}
 
       <div className="container mx-auto px-4 py-6">
         <Tabs 

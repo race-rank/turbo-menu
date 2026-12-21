@@ -20,17 +20,27 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
 
 const dismissCall = vi.fn().mockResolvedValue(undefined);
 let emit: (calls: unknown[]) => void = () => {};
+let fail: (error: Error) => void = () => {};
+const watchAllCalls = vi.fn((onChange: (c: unknown[]) => void, onError: (e: Error) => void) => {
+  emit = onChange; fail = onError; return () => {};
+});
 vi.mock('../src/services/waiterCallService', () => ({
-  watchAllCalls: (onChange: (c: unknown[]) => void) => { emit = onChange; return () => {}; },
+  watchAllCalls: (...a: [(c: unknown[]) => void, (e: Error) => void]) => watchAllCalls(...a),
   dismissCall: (...a: unknown[]) => dismissCall(...a),
 }));
 const { WaiterCallsPanel } = await import('../src/components/admin/WaiterCallsPanel');
 
-afterEach(() => { cleanup(); dismissCall.mockClear(); });
+afterEach(() => { cleanup(); dismissCall.mockClear(); watchAllCalls.mockClear(); });
+
+// What Admin keeps at module scope: the calls already announced in this tab.
+const freshSeen = () => ({ current: null as Set<string> | null });
+const props = (over: Partial<React.ComponentProps<typeof WaiterCallsPanel>> = {}) => ({
+  onNewCall: vi.fn(), onError: vi.fn(), retryToken: 0, seen: freshSeen(), ...over,
+});
 
 it('renders nothing with no calls, a card per call, and Done dismisses it', async () => {
   const onNewCall = vi.fn();
-  const { container } = render(<WaiterCallsPanel onNewCall={onNewCall} />);
+  const { container } = render(<WaiterCallsPanel {...props({ onNewCall })} />);
   act(() => emit([]));
   expect(container.textContent).toBe('');
   act(() => emit([{ tableId: 'table-4', uid: 'a', createdAt: new Date() }]));
@@ -48,7 +58,30 @@ it('renders nothing with no calls, a card per call, and Done dismisses it', asyn
 
 it('does not ring for calls already open when the page loads', () => {
   const onNewCall = vi.fn();
-  render(<WaiterCallsPanel onNewCall={onNewCall} />);
+  render(<WaiterCallsPanel {...props({ onNewCall })} />);
   act(() => emit([{ tableId: 'table-2', uid: 'a', createdAt: new Date() }]));
   expect(onNewCall).toHaveBeenCalledTimes(0);
+});
+
+it('reports a dead listener, resubscribes on retry, and rings once for calls made meanwhile', () => {
+  const onNewCall = vi.fn();
+  const onError = vi.fn();
+  const seen = freshSeen();
+  const at = new Date();
+  const { rerender } = render(<WaiterCallsPanel {...props({ onNewCall, onError, seen })} />);
+  act(() => emit([{ tableId: 'table-2', uid: 'a', createdAt: at }]));
+  const error = new Error('permission-denied');
+  act(() => fail(error));
+  expect(onError).toHaveBeenCalledWith(error);
+  expect(watchAllCalls).toHaveBeenCalledTimes(1);
+
+  rerender(<WaiterCallsPanel {...props({ onNewCall, onError, seen, retryToken: 1 })} />);
+  expect(watchAllCalls).toHaveBeenCalledTimes(2);
+  act(() => emit([
+    { tableId: 'table-2', uid: 'a', createdAt: at },
+    { tableId: 'table-5', uid: 'b', createdAt: new Date(at.getTime() + 1000) },
+    { tableId: 'bar', uid: 'c', createdAt: new Date(at.getTime() + 2000) },
+  ]));
+  expect(onNewCall).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Table 5 is calling')).toBeTruthy();
 });
