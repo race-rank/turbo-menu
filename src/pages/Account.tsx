@@ -21,6 +21,8 @@ import { toast } from '@/hooks/use-toast';
 import { useOrderFavorite } from '@/hooks/useOrderFavorite';
 import { formatFavoriteCount, hasRoomForFavorite } from '@/services/favoriteLimit';
 import { SAVE_FAVORITE_PATH } from '@/services/saveFavoriteMode';
+import { UserAvatar } from '@/components/UserAvatar';
+import { hasCustomAvatar, removeAvatar, uploadAvatar } from '@/services/avatarService';
 
 // Module scope, so useOrderFavorite's callback is not rebuilt every render.
 const backInCart = (favorite: FavoriteCombo) => `${favorite.label} is back in your cart.`;
@@ -45,6 +47,9 @@ const Account: React.FC = () => {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Mirrored for the same reason as `name`: updateProfile changes photoURL in place.
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   // Signed-in only: sharing a mix needs a real account.
   const [sharing, setSharing] = useState<FavoriteCombo | null>(null);
   const [mixesRefresh, setMixesRefresh] = useState(0);
@@ -52,6 +57,7 @@ const Account: React.FC = () => {
   useEffect(() => {
     if (!signedIn || !user) return;
     setName(user.displayName ?? '');
+    setPhoto(user.photoURL);
     setLoadingSummary(true);
     getAccountSummary(user.uid)
       .then(setSummary)
@@ -126,6 +132,35 @@ const Account: React.FC = () => {
     }
   };
 
+  const handlePicture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user) return;
+    setUploading(true);
+    try {
+      setPhoto(await uploadAvatar(user, file));
+    } catch (error) {
+      console.error('Picture upload failed:', error);
+      toast({ title: 'That picture could not be read.', variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemovePicture = async () => {
+    if (!user) return;
+    setUploading(true);
+    try {
+      await removeAvatar(user);
+      setPhoto(user.photoURL);
+    } catch (error) {
+      console.error('Picture removal failed:', error);
+      toast({ title: 'Could not remove the picture', variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const memberSince = summary?.memberSince
     ? summary.memberSince.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
     : null;
@@ -153,8 +188,17 @@ const Account: React.FC = () => {
             <Card className="bg-turbo-card border-border">
               <CardContent className="p-6">
                 <div className="flex items-center gap-4 mb-6">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-                    {(user.displayName || user.email || '?').charAt(0).toUpperCase()}
+                  <div className="flex shrink-0 flex-col items-center gap-1">
+                    <UserAvatar name={user.displayName || user.email} photoURL={photo} size="lg" />
+                    <label className="cursor-pointer text-xs text-primary underline">
+                      {uploading ? 'Saving…' : 'Change picture'}
+                      <input type="file" accept="image/*" className="sr-only" disabled={uploading}
+                        onChange={handlePicture} />
+                    </label>
+                    {hasCustomAvatar(user) && (
+                      <button type="button" className="text-xs text-turbo-muted underline" disabled={uploading}
+                        onClick={handleRemovePicture}>Remove</button>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     {editing ? (

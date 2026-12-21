@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePokes } from '@/contexts/PokeContext';
 import { toast } from '@/hooks/use-toast';
 import { getPublicProfile } from '@/services/profileService';
+import { UserAvatar } from '@/components/UserAvatar';
 import {
   FriendRequestConflictError, acceptFriendRequest, ensureInviteCode, findByEmail,
   getDiscoverable, listFriendships, removeFriendship, resolveInviteCode,
@@ -26,9 +27,14 @@ import {
 import { getNowSmoking, getShareNowSmoking, setShareNowSmoking } from '@/services/nowSmokingService';
 import { isNowSmokingFresh, type NowSmoking } from '@/services/nowSmoking';
 
-interface FriendRow extends Friendship {
+interface Shown {
   displayName: string | null;
+  photoURL: string | null;
 }
+
+interface FriendRow extends Friendship, Shown {}
+
+const UNKNOWN: Shown = { displayName: null, photoURL: null };
 
 /**
  * Where an invite code waits out a sign-up.
@@ -93,7 +99,7 @@ const Friends: React.FC = () => {
   // pre-render value of pendingPairId, so the state is what disables the
   // button and the ref is what actually stops the second write.
   const mutating = useRef(false);
-  const nameCache = useRef(new Map<string, string | null>());
+  const nameCache = useRef(new Map<string, Shown>());
   const consumedInvite = useRef<string | null>(null);
   const linkRef = useRef<HTMLParagraphElement>(null);
 
@@ -117,20 +123,20 @@ const Friends: React.FC = () => {
    * The trade is that a friend who renames themselves mid-visit stays stale
    * until the next load, which is the right price for a display name.
    */
-  const resolveName = useCallback(async (uid: string): Promise<string | null> => {
+  const resolveName = useCallback(async (uid: string): Promise<Shown> => {
     const cache = nameCache.current;
     const cached = cache.get(uid);
     if (cached !== undefined) return cached;
     try {
       const profile = await getPublicProfile(uid);
-      const name = profile?.displayName ?? null;
-      cache.set(uid, name);
-      return name;
+      const shown = { displayName: profile?.displayName ?? null, photoURL: profile?.photoURL ?? null };
+      cache.set(uid, shown);
+      return shown;
     } catch {
       // Deliberately NOT cached. A read denied while a brand-new friendship is
       // still settling should be retried on the next refresh, not remembered
       // forever as "this person has no name".
-      return null;
+      return UNKNOWN;
     }
   }, []);
 
@@ -141,7 +147,7 @@ const Friends: React.FC = () => {
       const friendships = await listFriendships(user.uid);
       const withNames = await Promise.all(friendships.map(async (friendship) => ({
         ...friendship,
-        displayName: await resolveName(friendship.otherUid),
+        ...(await resolveName(friendship.otherUid)),
       })));
       setRows(withNames);
       setLoadError(false);
@@ -595,6 +601,7 @@ const Friends: React.FC = () => {
                       <h2 className="text-sm font-bold uppercase text-turbo-muted">Requests</h2>
                       {incoming.map((row) => (
                         <div key={row.pairId} className="flex items-center gap-2">
+                          <UserAvatar name={row.displayName} photoURL={row.photoURL} size="sm" />
                           <span className="flex-1 truncate">{row.displayName ?? 'Someone'}</span>
                           <Button
                             size="sm" disabled={pendingPairId !== null}
@@ -645,6 +652,7 @@ const Friends: React.FC = () => {
                     {accepted.length === 0 && <p className="text-sm text-turbo-muted">No friends yet.</p>}
                     {accepted.map((row) => (
                       <div key={row.pairId} className="flex items-center gap-2">
+                        <UserAvatar name={row.displayName} photoURL={row.photoURL} size="sm" />
                         <button
                           type="button"
                           className="flex-1 truncate text-left"

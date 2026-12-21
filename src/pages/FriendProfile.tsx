@@ -7,6 +7,7 @@ import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { PokeButton } from '@/components/PokeButton';
 import { FavoritesList, RatingsList } from '@/components/ComboLists';
 import { getPublicProfile, type PublicProfile } from '@/services/profileService';
+import { UserAvatar } from '@/components/UserAvatar';
 import { addFavorite, listFavorites, type FavoriteCombo } from '@/services/favoritesService';
 import { FAVORITES_FULL_MESSAGE, FavoritesFullError } from '@/services/favoriteLimit';
 import { useAuth } from '@/contexts/AuthContext';
@@ -165,9 +166,13 @@ const FriendProfile: React.FC = () => {
     <div className="min-h-screen pb-24">
       <header className="flex items-center justify-between border-b border-border p-4">
         <NavigationSidebar />
-        <h1 className="truncate text-2xl font-bold tracking-wider">
-          {profile?.displayName ?? 'FRIEND'}
-        </h1>
+        <div className="flex min-w-0 items-center gap-2">
+          {/* Only once loaded: a "?" circle while loading or when denied says nothing. */}
+          {profile && <UserAvatar name={profile.displayName} photoURL={profile.photoURL} size="md" />}
+          <h1 className="truncate text-2xl font-bold tracking-wider">
+            {profile?.displayName ?? 'FRIEND'}
+          </h1>
+        </div>
         {uid && !busy && !denied ? (
           <PokeButton friendUid={uid} friendName={profile?.displayName ?? null} />
         ) : (
