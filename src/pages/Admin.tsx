@@ -18,6 +18,7 @@ import {
 } from '@/services/orderService';
 import { toast } from '@/hooks/use-toast';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
+import { WaiterCallsPanel } from '@/components/admin/WaiterCallsPanel';
 import { NewOrderFlash, FlashOrder } from '@/components/NewOrderFlash';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminSession } from '@/contexts/AdminSessionContext';
@@ -55,27 +56,32 @@ const Admin = () => {
     return audioCtxRef.current;
   };
 
-  const playNewOrderSound = () => {
+  const playTones = (freqs: number[], spacing: number) => {
     try {
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      [880, 1320].forEach((freq, i) => {
+      freqs.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.frequency.value = freq;
         osc.type = 'sine';
-        gain.gain.setValueAtTime(0, now + i * 0.18);
-        gain.gain.linearRampToValueAtTime(0.25, now + i * 0.18 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.25);
+        gain.gain.setValueAtTime(0, now + i * spacing);
+        gain.gain.linearRampToValueAtTime(0.25, now + i * spacing + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * spacing + 0.25);
         osc.connect(gain).connect(ctx.destination);
-        osc.start(now + i * 0.18);
-        osc.stop(now + i * 0.18 + 0.3);
+        osc.start(now + i * spacing);
+        osc.stop(now + i * spacing + 0.3);
       });
     } catch (err) {
       console.warn('Failed to play notification sound:', err);
     }
   };
+
+  const playNewOrderSound = () => playTones([880, 1320], 0.18);
+
+  // A three-note bell, distinct from the new-order chime.
+  const playWaiterCallSound = () => playTones([1320, 990, 1320], 0.14);
 
   useEffect(() => {
     const unlock = () => {
@@ -262,6 +268,8 @@ const Admin = () => {
           </Button>
         </div>
       </header>
+
+      {uid && isAdmin && <WaiterCallsPanel onNewCall={playWaiterCallSound} />}
 
       <div className="container mx-auto px-4 py-6">
         <Tabs 
