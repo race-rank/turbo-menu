@@ -19,6 +19,7 @@ export const convertCartItemToDbItem = (item: CartItem): DatabaseOrderItem => ({
   quantity: item.quantity,
   comboId: item.comboId,
   comboLabel: item.comboLabel,
+  productId: item.productId,
   mixId: item.mixId,
   hookahId: item.hookahId,
   flavorIds: item.flavorIds,

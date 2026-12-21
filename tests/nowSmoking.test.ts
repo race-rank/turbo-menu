@@ -100,3 +100,9 @@ describe('nowSmokingItemToFavorite', () => {
     expect(nowSmokingItemToFavorite({ comboId: 'custom:abc', label: 'L' })).toBeNull();
   });
 });
+
+test('drinks are never shared as now smoking', () => {
+  const drink = { type: 'drink' as const, comboId: 'drink:27068', comboLabel: 'Bailey’s Dream', name: 'Bailey’s Dream' };
+  expect(buildNowSmokingItems([drink])).toEqual([]);
+  expect(buildNowSmokingItems([drink, mixItem, drink]).map((i) => i.comboId)).toEqual(['mix:sunset']);
+});

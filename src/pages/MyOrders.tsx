@@ -9,6 +9,7 @@ import { getOrdersForUser } from '@/services/orderService';
 import type { OrderDetails } from '@/services/orderService';
 import { StarRating } from '@/components/StarRating';
 import { rateOrder } from '@/services/ratingsService';
+import { ratedItemOf } from '@/services/drinkCart';
 import { toast } from '@/hooks/use-toast';
 
 const MyOrders: React.FC = () => {
@@ -30,10 +31,11 @@ const MyOrders: React.FC = () => {
   }, [user, loading]);
 
   // The security rules allow exactly one `rating` per order document, so an
-  // order with two hookahs on it files its score under the first item's combo.
+  // order with two hookahs on it files its score under the first hookah's
+  // combo. Drinks are never rated; an order of only drinks is not rateable.
   // The control names that combo rather than saying "rate this order", so a
   // customer can see which hookah they are actually scoring.
-  const ratedItem = (order: OrderDetails) => order.items?.[0];
+  const ratedItem = (order: OrderDetails) => ratedItemOf(order.items);
   const ratedLabel = (order: OrderDetails) => {
     const item = ratedItem(order);
     return item?.comboLabel ?? item?.name ?? 'Your order';

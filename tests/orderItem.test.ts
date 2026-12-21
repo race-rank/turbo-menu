@@ -120,3 +120,14 @@ test('an order item with no combo label carries no such key', () => {
 
   expect(dbItem.comboLabel).toBeUndefined();
 });
+
+test('a drink keeps its product id and loses its picture', () => {
+  const dbItem = convertCartItemToDbItem({
+    id: 'drink:27068', comboId: 'drink:27068', type: 'drink', productId: 27068,
+    name: 'Bailey’s Dream', comboLabel: 'Bailey’s Dream', price: 32, quantity: 2,
+    image: 'https://turbolife.ro/a-300x300.png', table: '/table-7',
+  });
+
+  expect(dbItem).toMatchObject({ id: 'drink:27068', type: 'drink', productId: 27068, quantity: 2, price: 32 });
+  expect(Object.keys(dbItem)).not.toContain('image');
+});

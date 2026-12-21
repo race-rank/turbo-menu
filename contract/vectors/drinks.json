@@ -1,5 +1,5 @@
 {
-  "description": "turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), https thumbnails only, no category = id 0 \"Other\"; null for no id, no name or bad price. groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last.",
+  "description": "turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), https thumbnails only, no category = id 0 \"Other\"; null for no id, no name or bad price. groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last. drinkCartItem: id = comboId = \"drink:{productId}\", price in lei at add time, image = thumbnail or \"\". ratedItemOf: first item that is not a drink and has a comboId (null when none).",
   "functions": {
     "cleanFeedText": [
       {
@@ -1668,6 +1668,277 @@
             ]
           }
         ]
+      }
+    ],
+    "drinkCartItem": [
+      {
+        "name": "with picture",
+        "input": {
+          "drink": {
+            "productId": 27068,
+            "name": "Bailey’s Dream",
+            "description": "Bailey’s, vodka, banuti de ciocolata*, sirop de alune prajite*",
+            "priceLei": 32,
+            "image": {
+              "src": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png",
+              "srcSet": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini.png 1254w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png 300w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-1024x1024.png 1024w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-150x150.png 150w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-768x768.png 768w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-600x600.png 600w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-64x64.png 64w"
+            },
+            "categoryId": 372,
+            "categoryName": "Cocktails",
+            "nutrition": [
+              {
+                "name": "Grăsimi",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași saturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași mononesaturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași polinesaturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Glucide",
+                "value": "0 g"
+              },
+              {
+                "name": "Zaharuri",
+                "value": "0 g"
+              },
+              {
+                "name": "Polioli",
+                "value": "0 g"
+              },
+              {
+                "name": "Amidon",
+                "value": "0 g"
+              },
+              {
+                "name": "Fibre",
+                "value": "0 g"
+              },
+              {
+                "name": "Proteine",
+                "value": "0 g"
+              },
+              {
+                "name": "Sare",
+                "value": "0 g"
+              },
+              {
+                "name": "Salatrim",
+                "value": "0 g"
+              },
+              {
+                "name": "Alcool etilic",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi organici",
+                "value": "0 g"
+              },
+              {
+                "name": "Valoare energetică kcal",
+                "value": "0"
+              },
+              {
+                "name": "Valoare energetică kj",
+                "value": "0"
+              }
+            ]
+          },
+          "table": "/table-7"
+        },
+        "expected": {
+          "id": "drink:27068",
+          "comboId": "drink:27068",
+          "type": "drink",
+          "productId": 27068,
+          "name": "Bailey’s Dream",
+          "comboLabel": "Bailey’s Dream",
+          "price": 32,
+          "image": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png",
+          "table": "/table-7"
+        }
+      },
+      {
+        "name": "without picture",
+        "input": {
+          "drink": {
+            "productId": 23488,
+            "name": "Purcari Nocturne – Rose (750 ml)",
+            "description": "",
+            "priceLei": 120,
+            "image": null,
+            "categoryId": 369,
+            "categoryName": "Vin",
+            "nutrition": [
+              {
+                "name": "Grăsimi",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași saturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași mononesaturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi grași polinesaturați",
+                "value": "0 g"
+              },
+              {
+                "name": "Glucide",
+                "value": "0 g"
+              },
+              {
+                "name": "Zaharuri",
+                "value": "0 g"
+              },
+              {
+                "name": "Polioli",
+                "value": "0 g"
+              },
+              {
+                "name": "Amidon",
+                "value": "0 g"
+              },
+              {
+                "name": "Fibre",
+                "value": "0 g"
+              },
+              {
+                "name": "Proteine",
+                "value": "0 g"
+              },
+              {
+                "name": "Sare",
+                "value": "0 g"
+              },
+              {
+                "name": "Salatrim",
+                "value": "0 g"
+              },
+              {
+                "name": "Alcool etilic",
+                "value": "0 g"
+              },
+              {
+                "name": "Acizi organici",
+                "value": "0 g"
+              },
+              {
+                "name": "Valoare energetică kcal",
+                "value": "0"
+              },
+              {
+                "name": "Valoare energetică kj",
+                "value": "0"
+              }
+            ]
+          },
+          "table": "/table-7"
+        },
+        "expected": {
+          "id": "drink:23488",
+          "comboId": "drink:23488",
+          "type": "drink",
+          "productId": 23488,
+          "name": "Purcari Nocturne – Rose (750 ml)",
+          "comboLabel": "Purcari Nocturne – Rose (750 ml)",
+          "price": 120,
+          "image": "",
+          "table": "/table-7"
+        }
+      }
+    ],
+    "ratedItemOf": [
+      {
+        "name": "hookah first",
+        "input": [
+          {
+            "type": "mix",
+            "comboId": "mix:a"
+          },
+          {
+            "type": "drink",
+            "comboId": "drink:1"
+          }
+        ],
+        "expected": {
+          "type": "mix",
+          "comboId": "mix:a"
+        }
+      },
+      {
+        "name": "leading drink skipped",
+        "input": [
+          {
+            "type": "drink",
+            "comboId": "drink:1"
+          },
+          {
+            "type": "custom",
+            "comboId": "custom:b"
+          }
+        ],
+        "expected": {
+          "type": "custom",
+          "comboId": "custom:b"
+        }
+      },
+      {
+        "name": "drinks only",
+        "input": [
+          {
+            "type": "drink",
+            "comboId": "drink:1"
+          },
+          {
+            "type": "drink",
+            "comboId": "drink:2"
+          }
+        ],
+        "expected": null
+      },
+      {
+        "name": "no comboId skipped",
+        "input": [
+          {
+            "type": "mix"
+          },
+          {
+            "type": "mix",
+            "comboId": "mix:c"
+          }
+        ],
+        "expected": {
+          "type": "mix",
+          "comboId": "mix:c"
+        }
+      },
+      {
+        "name": "old item without type",
+        "input": [
+          {
+            "comboId": "custom:old"
+          }
+        ],
+        "expected": {
+          "comboId": "custom:old"
+        }
+      },
+      {
+        "name": "empty",
+        "input": [],
+        "expected": null
       }
     ]
   }

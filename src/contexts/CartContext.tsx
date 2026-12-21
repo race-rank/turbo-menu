@@ -2,7 +2,7 @@ import React, { createContext, useContext, useReducer, ReactNode } from 'react';
 
 export interface CartItem {
   id: string;
-  type: 'mix' | 'custom';
+  type: 'mix' | 'custom' | 'drink';
   name: string;
   price: number;
   quantity: number;
@@ -14,6 +14,8 @@ export interface CartItem {
   // literal 'Custom Mix' for every custom build, and carries the tobacco
   // category for a mix, which the combo id deliberately excludes.
   comboLabel?: string;
+  // Set on drinks only: the turbolife.ro WooCommerce product id.
+  productId?: number;
   // Set on curated mixes only.
   mixId?: string;
   // Set on custom builds only. flavorIds are `{flavorDocId}:{variantType}`.

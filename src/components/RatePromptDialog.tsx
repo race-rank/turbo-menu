@@ -6,11 +6,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { getRecentOrdersForUser, type OrderDetails } from '@/services/orderService';
 import { rateOrder } from '@/services/ratingsService';
+import { ratedItemOf } from '@/services/drinkCart';
 import { pickRatePromptOrder, readPrompted, rememberPrompted, writePrompted } from '@/services/ratePrompt';
 
-// Same rule as MyOrders: one rating per order, filed under the first item.
-const labelFor = (order: OrderDetails) =>
-  order.items?.[0]?.comboLabel ?? order.items?.[0]?.name ?? 'last session';
+// Same rule as MyOrders: one rating per order, filed under the first hookah
+// (drinks are never rated).
+const labelFor = (order: OrderDetails) => {
+  const item = ratedItemOf(order.items);
+  return item?.comboLabel ?? item?.name ?? 'last session';
+};
 
 /**
  * On load, asks once about the newest completed, unrated order from the last
@@ -30,9 +34,10 @@ export const RatePromptDialog: React.FC = () => {
     let cancelled = false;
     getRecentOrdersForUser(uid).then((orders) => {
       if (cancelled || shown.current) return;
-      // Only orders that can be rated (filed under the first item's combo),
-      // so an unrateable newest order does not hide an older rateable one.
-      const rateable = orders.filter((o) => o.items?.[0]?.comboId);
+      // Only orders that can be rated (filed under the first hookah's combo),
+      // so an unrateable newest order (old, or drinks only) does not hide an
+      // older rateable one.
+      const rateable = orders.filter((o) => ratedItemOf(o.items));
       const prompted = readPrompted();
       const id = pickRatePromptOrder(
         rateable.map((o) => ({
@@ -57,7 +62,8 @@ export const RatePromptDialog: React.FC = () => {
   const label = labelFor(order);
 
   const handleRate = async (score: number) => {
-    const { comboId } = order.items[0];
+    const comboId = ratedItemOf(order.items)?.comboId;
+    if (!comboId) return;
     setOrder(null);
     try {
       await rateOrder(uid, order.orderId, comboId, label, score);

@@ -17,7 +17,7 @@ export interface DatabaseOrder {
 
 export interface DatabaseOrderItem {
   id: string;
-  type: 'mix' | 'custom';
+  type: 'mix' | 'custom' | 'drink';
   name: string;
   price: number;
   quantity: number;
@@ -32,6 +32,8 @@ export interface DatabaseOrderItem {
   // favourite for the same comboId. Optional for the same reason comboId is:
   // orders written before this shipped have neither, and are not rateable.
   comboLabel?: string;
+  // Drinks only: the turbolife.ro WooCommerce product id.
+  productId?: number;
   mixId?: string;
   hookahId?: string;
   flavorIds?: string[];
