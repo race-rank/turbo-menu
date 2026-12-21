@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, GlassWater, Minus, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { useOrderTracking } from '@/contexts/OrderTrackingContext';
@@ -154,11 +154,18 @@ const Cart = () => {
                 <Card key={item.id} className="bg-turbo-card border-border">
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
-                      <img 
-                        src={item.image} 
-                        alt={item.name}
-                        className="w-16 h-16 object-cover rounded"
-                      />
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          referrerPolicy={item.type === 'drink' ? 'no-referrer' : undefined}
+                          className="w-16 h-16 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded bg-muted/40 flex items-center justify-center text-turbo-muted" aria-hidden="true">
+                          <GlassWater className="h-7 w-7" />
+                        </div>
+                      )}
                       
                       <div className="flex-1">
                         <h3 className="font-semibold text-turbo-text">{item.name}</h3>

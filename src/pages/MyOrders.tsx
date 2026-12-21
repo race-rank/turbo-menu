@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatItemName } from '@/services/orderItemLine';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ const MyOrders: React.FC = () => {
                   <span className="text-xs px-2 py-0.5 rounded bg-muted">{order.status}</span>
                 </div>
                 <p className="text-sm mb-2">
-                  {order.items.map((item) => item.name).join(', ')}
+                  {order.items.map(formatItemName).join(', ')}
                 </p>
                 <p className="text-lg font-bold text-amber-400">{`${order.total} Lei`}</p>
                 {ratedItem(order)?.comboId && (

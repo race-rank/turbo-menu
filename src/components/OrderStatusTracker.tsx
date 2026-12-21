@@ -6,6 +6,7 @@ import { useOrderTracking } from '@/contexts/OrderTrackingContext';
 import { cn } from '@/lib/utils';
 import { useLocation } from 'react-router-dom';
 import { isSaveFavoriteMode } from '@/services/saveFavoriteMode';
+import { formatItemName, lineTotal } from '@/services/orderItemLine';
 
 export const OrderStatusTracker: React.FC = () => {
   const { activeOrders, removeOrder } = useOrderTracking();
@@ -143,7 +144,7 @@ export const OrderStatusTracker: React.FC = () => {
                     {order.items.map((item, index) => (
                       <li key={index} className="flex justify-between">
                         <div>
-                          <span className="font-medium">{item.name}</span>
+                          <span className="font-medium">{formatItemName(item)}</span>
                           {item.type === 'custom' && item.flavors && (
                             <div className="text-xs text-turbo-muted">
                               {item.tobaccoType && (
@@ -153,7 +154,7 @@ export const OrderStatusTracker: React.FC = () => {
                             </div>
                           )}
                         </div>
-                        <span>{`${item.price} Lei`}</span>
+                        <span>{`${lineTotal(item)} Lei`}</span>
                       </li>
                     ))}
                   </ul>
