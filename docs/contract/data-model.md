@@ -540,6 +540,13 @@ has no `comboId` cannot be rated.
 
 Queries: `getDocs(users/{uid}/ratings)`.
 
+**Rate prompt** (web, client-only, no extra data): when the menu opens, the newest order
+that is `completed`, unrated and no older than 3 days (`RATE_PROMPT_WINDOW_MS`) opens a
+"rate your session" popup, once per order. The ids already prompted are kept in
+localStorage `turbo-rate-prompted` (last 20, `MAX_PROMPTED_IDS`). The choice rule is
+`pickRatePromptOrder` in `src/services/ratePrompt.ts`, with vectors in
+`contract/vectors/webFeatures.json`. Rating from the popup goes through `rateOrder` as above.
+
 ### `users/{toUid}/pokes/{fromUid}`
 
 Id = the poker's uid. Implemented in `src/services/pokeService.ts`, `src/services/pokes.ts`.
@@ -744,6 +751,30 @@ Query (admin): `isRead == false` orderBy `createdAt desc` (composite
 `isRead ASC, createdAt DESC`, present). If that fails, the client falls back to the
 `isRead == false` filter alone and sorts on the client.
 
+### `waiterCalls/{tableId}`
+
+"Call waiter" from the menu. One document per table, so a second call while one is open
+is an update and is refused: nothing to rate-limit. Implemented in
+`src/services/waiterCallService.ts` (web). Id = `waiterTableKey(<stored table>)`:
+`table-<1..3 digits>` or `bar`, see `src/services/waiterCalls.ts` and
+`contract/vectors/webFeatures.json`.
+
+| Field | Type | Req. | Bounds |
+|---|---|---|---|
+| `tableId` | string | yes | == document id |
+| `uid` | string | yes | == caller uid |
+| `createdAt` | timestamp | yes | server time (`== request.time`) |
+
+Only these three keys are allowed.
+
+Access: **get** by any signed-in user (guests included: the customer watches their own
+table's document to show the open state). **List**: admin only. **Create**: signed in,
+id matches `table-[0-9]{1,3}|bar`, valid shape as above. **Delete**: admin only (staff
+press Done). **Update**: nobody.
+
+Queries: customer `onSnapshot(waiterCalls/{tableId})`; admin `onSnapshot` on the whole
+collection ordered by `createdAt asc` (single field, no composite index).
+
 ### `accountClaims/{anonUid}`
 
 Proof-of-device for the guest claim flow ([§1](#guest--account-claim-flow)). Id = the
@@ -786,6 +817,25 @@ truncating**, so a display name over 100 chars is rejected (the write is non-fat
 
 Access: **read** by owner or anyone who shares a friendship (pending included).
 Create/update: owner with valid shape. Delete: owner. Never written for anonymous users.
+
+### Storage: `avatars/{uid}/{file}`
+
+Profile pictures, real accounts only. Implemented in `src/services/avatarService.ts`.
+
+- The browser centre-crops the picked file to a square, scales it to 256×256
+  (`AVATAR_SIZE`) and encodes webp at quality 0.85.
+- Uploaded to `avatars/{uid}/{random uuid}.webp` with `contentType: image/webp`.
+  A random name per upload, so a URL never changes content and can be cached forever.
+- The download URL is then stored in Auth `photoURL` (`updateProfile`) and in
+  `profiles/{uid}.photoURL` (`upsertPublicProfile`). `users/{uid}.photoURL` catches up on
+  the next sign-in.
+- The old file is deleted **after** the new URL is saved, and only if it lies in the
+  caller's own `avatars/{uid}/` folder (a Google photo is never touched). A failed delete
+  is logged, not shown.
+- "Remove" sets `photoURL` back to the Google provider photo if there is one, else `null`.
+
+Rules (`storage.rules`): **read** by any signed-in user. **Create**: caller == `uid`,
+size < 500 KB, `contentType == 'image/webp'`. **Delete**: caller == `uid`. No update.
 
 ### `friendships/{pairId}`
 
@@ -1008,6 +1058,7 @@ milliseconds in fields ending `Ms`. `undefined` is an absent key, and `null` is 
 | `reorder.json` | `resolveReorder` (`src/services/reorderService.ts`); custom item ids appear as `"custom-<now>"` |
 | `hookahOfTheDay.json` | `clampPromoText`, `resolveHookahOfTheDay`, `hookahOfTheDayCartItem` (`src/services/hookahOfTheDay.ts`) |
 | `misc.json` | `isValidTableId` (`tableValidation.ts`), `pairIdFor` (`friendsService.ts`), `convertCartItemToDbItem` (`orderItem.ts`) |
+| `webFeatures.json` | `waiterTableKey` (`waiterCalls.ts`), `pickRatePromptOrder`, `rememberPrompted` (`ratePrompt.ts`), `squareCropRect` (`avatarCrop.ts`); constants `RATE_PROMPT_WINDOW_MS`, `MAX_PROMPTED_IDS`, `AVATAR_SIZE` |
 | `fixtures.json` | Shared menu fixture used by `reorder.json` and `hookahOfTheDay.json` (no functions) |
 
 Not covered by vectors, so port from source: the claim secret/hash procedure, the email
