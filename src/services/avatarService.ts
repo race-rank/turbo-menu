@@ -3,6 +3,7 @@ import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'fire
 import { app } from '@/lib/firebase';
 import { upsertPublicProfile } from '@/services/profileService';
 import { AVATAR_SIZE, squareCropRect } from '@/services/avatarCrop';
+import { UnreadablePictureError } from '@/services/avatarErrors';
 
 // Browser-only: covered by the Storage rules tests and a manual check, not unit tests.
 
@@ -16,10 +17,12 @@ const encode = (canvas: HTMLCanvasElement, type: string) =>
 /**
  * Centre-crop to a square, scale to 256px, encode webp - or jpeg where the
  * browser cannot encode webp (Safari/iOS hand back a PNG instead).
- * Throws if the file is not a readable picture.
+ * Throws UnreadablePictureError if the file cannot be decoded or encoded.
  */
 export const toAvatarImage = async (file: File): Promise<AvatarImage> => {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file).catch((cause) => {
+    throw new UnreadablePictureError(cause);
+  });
   const { sx, sy, size } = squareCropRect(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
   canvas.width = AVATAR_SIZE;
@@ -32,7 +35,7 @@ export const toAvatarImage = async (file: File): Promise<AvatarImage> => {
   if (webp?.type === 'image/webp') return { blob: webp, ext: 'webp', contentType: 'image/webp' };
   const jpeg = await encode(canvas, 'image/jpeg');
   if (jpeg?.type === 'image/jpeg') return { blob: jpeg, ext: 'jpg', contentType: 'image/jpeg' };
-  throw new Error('This browser cannot encode the picture');
+  throw new UnreadablePictureError();
 };
 
 /** True only for a file we uploaded into this user's own avatars folder. */

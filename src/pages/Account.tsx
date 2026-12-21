@@ -23,6 +23,7 @@ import { formatFavoriteCount, hasRoomForFavorite } from '@/services/favoriteLimi
 import { SAVE_FAVORITE_PATH } from '@/services/saveFavoriteMode';
 import { UserAvatar } from '@/components/UserAvatar';
 import { hasCustomAvatar, removeAvatar, uploadAvatar } from '@/services/avatarService';
+import { pictureSaveErrorTitle } from '@/services/avatarErrors';
 
 // Module scope, so useOrderFavorite's callback is not rebuilt every render.
 const backInCart = (favorite: FavoriteCombo) => `${favorite.label} is back in your cart.`;
@@ -141,7 +142,9 @@ const Account: React.FC = () => {
       setPhoto(await uploadAvatar(user, file));
     } catch (error) {
       console.error('Picture upload failed:', error);
-      toast({ title: 'That picture could not be read.', variant: 'destructive' });
+      // updateProfile mutates the user in place, so this is what is saved now.
+      setPhoto(user.photoURL);
+      toast({ title: pictureSaveErrorTitle(error), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -155,6 +158,7 @@ const Account: React.FC = () => {
       setPhoto(user.photoURL);
     } catch (error) {
       console.error('Picture removal failed:', error);
+      setPhoto(user.photoURL);
       toast({ title: 'Could not remove the picture', variant: 'destructive' });
     } finally {
       setUploading(false);
