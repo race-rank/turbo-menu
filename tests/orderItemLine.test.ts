@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatItemName, formatOrderItemLine, totalQuantity } from '@/services/orderItemLine';
+import { cartTotal, formatItemName, formatOrderItemLine, lineTotal, totalQuantity } from '@/services/orderItemLine';
 
 describe('formatOrderItemLine', () => {
   it('prints the real quantity', () => {
@@ -26,5 +26,13 @@ describe('totalQuantity', () => {
   it('sums quantities, missing counts as 1', () => {
     expect(totalQuantity([{ name: 'a', quantity: 2 }, { name: 'b' }, { name: 'c', quantity: 3 }])).toBe(6);
     expect(totalQuantity([])).toBe(0);
+  });
+});
+
+describe('lineTotal and cartTotal', () => {
+  it('round to bani, no float noise', () => {
+    expect(lineTotal({ name: 'Cola', price: 9.9, quantity: 3 })).toBe(29.7);
+    expect(cartTotal([{ name: 'Cola', price: 9.9, quantity: 3 }, { name: 'Mix', price: 45, quantity: 1 }, { name: 'Apa', price: 0.1, quantity: 2 }])).toBe(74.9);
+    expect(cartTotal([])).toBe(0);
   });
 });

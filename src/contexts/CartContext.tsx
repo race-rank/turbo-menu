@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import { cartTotal } from '@/services/orderItemLine';
 
 export interface CartItem {
   id: string;
@@ -57,14 +58,14 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         );
         return {
           items: updatedItems,
-          total: updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+          total: cartTotal(updatedItems)
         };
       }
       
       const newItems = [...state.items, { ...action.payload, quantity: 1 }];
       return {
         items: newItems,
-        total: newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+        total: cartTotal(newItems)
       };
     }
     
@@ -72,7 +73,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       const newItems = state.items.filter(item => item.id !== action.payload);
       return {
         items: newItems,
-        total: newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+        total: cartTotal(newItems)
       };
     }
     
@@ -81,7 +82,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         const newItems = state.items.filter(item => item.id !== action.payload.id);
         return {
           items: newItems,
-          total: newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+          total: cartTotal(newItems)
         };
       }
       
@@ -92,7 +93,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       );
       return {
         items: updatedItems,
-        total: updatedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+        total: cartTotal(updatedItems)
       };
     }
     

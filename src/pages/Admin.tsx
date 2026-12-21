@@ -24,6 +24,7 @@ import { NewOrderFlash, FlashOrder } from '@/components/NewOrderFlash';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminSession } from '@/contexts/AdminSessionContext';
 import { diffNewOrders } from '@/services/adminSession';
+import { formatLei } from '@/services/drinkCart';
 
 // Order ids already announced in this tab. Module scope, not a ref, so it
 // outlives the component: after a dead session the guard unmounts this page,
@@ -332,7 +333,7 @@ const Admin = () => {
                             </p>
                           )}
                           <p className="font-semibold mt-2">
-                            {`${totalQuantity(order.items)} items · ${order.total} Lei`}
+                            {`${totalQuantity(order.items)} items · ${formatLei(order.total)}`}
                           </p>
                         </div>
                         
@@ -379,7 +380,7 @@ const Admin = () => {
                             <div key={index} className="flex flex-col gap-1 text-sm p-2 bg-muted/30 rounded">
                               <div className="flex items-center justify-between">
                                 <span className="flex-1">{`• ${formatOrderItemLine(item)}`}</span>
-                                <span className="font-medium">{`${lineTotal(item)} Lei`}</span>
+                                <span className="font-medium">{formatLei(lineTotal(item))}</span>
                               </div>
                               {item.type === 'custom' && (
                                 <>

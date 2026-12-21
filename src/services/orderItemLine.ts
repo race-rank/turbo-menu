@@ -21,4 +21,10 @@ export const formatItemName = (item: OrderLineItem): string => {
 export const totalQuantity = (items: OrderLineItem[]): number =>
   items.reduce((sum, item) => sum + quantityOf(item), 0);
 
-export const lineTotal = (item: OrderLineItem & { price: number }): number => item.price * quantityOf(item);
+/** Rounds to bani so 9.90 × 3 reads 29.7, not 29.700000000000003. */
+const roundLei = (lei: number): number => Math.round(lei * 100) / 100;
+
+export const lineTotal = (item: OrderLineItem & { price: number }): number => roundLei(item.price * quantityOf(item));
+
+export const cartTotal = (items: (OrderLineItem & { price: number })[]): number =>
+  roundLei(items.reduce((sum, item) => sum + lineTotal(item), 0));

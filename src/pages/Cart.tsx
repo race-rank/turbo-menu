@@ -12,6 +12,7 @@ import { recordOrderPlaced } from '@/services/userService';
 import { shareWhatImSmoking } from '@/services/nowSmokingService';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { OrderPlacedOverlay } from '@/components/OrderPlacedOverlay';
+import { formatLei } from '@/services/drinkCart';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -191,7 +192,7 @@ const Cart = () => {
                             )}
                           </div>
                         )}
-                        <p className="text-amber-400 font-bold mt-2">{`${item.price} Lei`}</p>
+                        <p className="text-amber-400 font-bold mt-2">{formatLei(item.price)}</p>
                       </div>
                       
                       <div className="flex items-center gap-2">
@@ -232,7 +233,7 @@ const Cart = () => {
               <CardContent className="p-6">
                 <div className="flex justify-between items-center mb-4">
                   <span className="text-lg font-semibold">Total:</span>
-                  <span className="text-2xl font-bold text-amber-400">{`${state.total} Lei`}</span>
+                  <span className="text-2xl font-bold text-amber-400">{formatLei(state.total)}</span>
                 </div>
                 <div className="space-y-2">
                   <Button
