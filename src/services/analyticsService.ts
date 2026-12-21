@@ -144,6 +144,8 @@ export const analyticsService = {
 
     orders.forEach(order => {
       order.items.forEach(item => {
+        // Add-ons are hookah options: a drink in the same order must not dilute the share.
+        if (item.type === 'drink') return;
         totalItems++;
         if (item.hasLED) addOns['LED']++;
         if (item.hasColoredWater) addOns['Colored Water']++;
