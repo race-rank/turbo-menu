@@ -823,8 +823,10 @@ Create/update: owner with valid shape. Delete: owner. Never written for anonymou
 Profile pictures, real accounts only. Implemented in `src/services/avatarService.ts`.
 
 - The browser centre-crops the picked file to a square, scales it to 256×256
-  (`AVATAR_SIZE`) and encodes webp at quality 0.85.
-- Uploaded to `avatars/{uid}/{random uuid}.webp` with `contentType: image/webp`.
+  (`AVATAR_SIZE`) and encodes at quality 0.85: webp, or jpeg where the browser cannot
+  encode webp (Safari/iOS).
+- Uploaded to `avatars/{uid}/{random uuid}.webp` with `contentType: image/webp`, or
+  `.jpg` with `contentType: image/jpeg`.
   A random name per upload, so a URL never changes content and can be cached forever.
 - The download URL is then stored in Auth `photoURL` (`updateProfile`) and in
   `profiles/{uid}.photoURL` (`upsertPublicProfile`). `users/{uid}.photoURL` catches up on
@@ -835,7 +837,7 @@ Profile pictures, real accounts only. Implemented in `src/services/avatarService
 - "Remove" sets `photoURL` back to the Google provider photo if there is one, else `null`.
 
 Rules (`storage.rules`): **read** by any signed-in user. **Create**: caller == `uid`,
-size < 500 KB, `contentType == 'image/webp'`. **Delete**: caller == `uid`. No update.
+size < 500 KB, `contentType` is `image/webp` or `image/jpeg`. **Delete**: caller == `uid`. No update.
 
 ### `friendships/{pairId}`
 

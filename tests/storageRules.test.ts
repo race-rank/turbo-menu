@@ -87,8 +87,12 @@ describe('storage.rules: profile pictures', () => {
     await assertFails(uploadBytes(ref(bob(), 'avatars/alice-uid/b1.webp'), bytes(), webp));
     await assertFails(uploadBytes(ref(guest(), 'avatars/alice-uid/g1.webp'), bytes(), webp));
   });
-  test('500KB or more, or not webp, is refused', async () => {
+  test('jpeg is allowed too: Safari/iOS cannot encode webp from a canvas', async () => {
+    await assertSucceeds(uploadBytes(ref(alice(), 'avatars/alice-uid/j1.jpg'), bytes(), { contentType: 'image/jpeg' }));
+  });
+  test('500KB or more, or not webp/jpeg, is refused', async () => {
     await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/big.webp'), bytes(500 * 1024), webp));
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/big.jpg'), bytes(500 * 1024), { contentType: 'image/jpeg' }));
     await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/p.png'), bytes(), { contentType: 'image/png' }));
   });
   test('any signed-in user can read; signed out cannot', async () => {

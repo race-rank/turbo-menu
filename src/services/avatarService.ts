@@ -8,8 +8,17 @@ import { AVATAR_SIZE, squareCropRect } from '@/services/avatarCrop';
 
 const storage = () => getStorage(app);
 
-/** Centre-crop to a square, scale to 256px, encode webp. Throws if the file is not a readable picture. */
-export const toAvatarWebp = async (file: File): Promise<Blob> => {
+export interface AvatarImage { blob: Blob; ext: 'webp' | 'jpg'; contentType: 'image/webp' | 'image/jpeg' }
+
+const encode = (canvas: HTMLCanvasElement, type: string) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+
+/**
+ * Centre-crop to a square, scale to 256px, encode webp - or jpeg where the
+ * browser cannot encode webp (Safari/iOS hand back a PNG instead).
+ * Throws if the file is not a readable picture.
+ */
+export const toAvatarImage = async (file: File): Promise<AvatarImage> => {
   const bitmap = await createImageBitmap(file);
   const { sx, sy, size } = squareCropRect(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
@@ -19,9 +28,11 @@ export const toAvatarWebp = async (file: File): Promise<Blob> => {
   if (!ctx) throw new Error('No canvas');
   ctx.drawImage(bitmap, sx, sy, size, size, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
   bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
-  if (!blob || blob.type !== 'image/webp') throw new Error('This browser cannot make webp pictures');
-  return blob;
+  const webp = await encode(canvas, 'image/webp');
+  if (webp?.type === 'image/webp') return { blob: webp, ext: 'webp', contentType: 'image/webp' };
+  const jpeg = await encode(canvas, 'image/jpeg');
+  if (jpeg?.type === 'image/jpeg') return { blob: jpeg, ext: 'jpg', contentType: 'image/jpeg' };
+  throw new Error('This browser cannot encode the picture');
 };
 
 /** True only for a file we uploaded into this user's own avatars folder. */
@@ -40,10 +51,10 @@ const savePhotoURL = async (user: User, photoURL: string | null) => {
 };
 
 export const uploadAvatar = async (user: User, file: File): Promise<string> => {
-  const blob = await toAvatarWebp(file);
+  const { blob, ext, contentType } = await toAvatarImage(file);
   const oldUrl = user.photoURL;
-  const fileRef = ref(storage(), `avatars/${user.uid}/${crypto.randomUUID()}.webp`);
-  await uploadBytes(fileRef, blob, { contentType: 'image/webp', cacheControl: 'public, max-age=31536000' });
+  const fileRef = ref(storage(), `avatars/${user.uid}/${crypto.randomUUID()}.${ext}`);
+  await uploadBytes(fileRef, blob, { contentType, cacheControl: 'public, max-age=31536000' });
   const url = await getDownloadURL(fileRef);
   await savePhotoURL(user, url);
   await deleteOldAvatar(oldUrl, user.uid);

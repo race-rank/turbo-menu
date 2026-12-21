@@ -85,9 +85,10 @@ the same table fails harmlessly, and the UI already shows the call as open.
   "Change picture" button (file input, `accept="image/*"`). Accounts only, not
   guests (guests have no profile).
 - In the browser: decode, centre-crop to a square, resize to 256×256, encode
-  webp at quality 0.85 (canvas). Reject files that fail to decode: toast "That
+  at quality 0.85 (canvas): webp, or jpeg where the browser cannot encode webp
+  (Safari/iOS). Reject files that fail to decode: toast "That
   picture could not be read."
-- Upload to Storage `avatars/{uid}/{random}.webp`, then `getDownloadURL`, then
+- Upload to Storage `avatars/{uid}/{random}.webp` (`.jpg` for jpeg), then `getDownloadURL`, then
   write the URL to `profiles/{uid}.photoURL` and to Auth `updateProfile`.
   The previous file is deleted after the new URL is saved (failure to delete is
   logged, not shown).
@@ -101,7 +102,7 @@ match /avatars/{uid}/{file} {
   allow read: if request.auth != null;
   allow create: if request.auth != null && request.auth.uid == uid
     && request.resource.size < 500 * 1024
-    && request.resource.contentType == 'image/webp';
+    && request.resource.contentType in ['image/webp', 'image/jpeg'];
   allow delete: if request.auth != null && request.auth.uid == uid;
 }
 ```
