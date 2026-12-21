@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where, orderBy, limit, type QueryConstraint } from 'firebase/firestore';
 import { CartItem } from '@/contexts/CartContext';
 import { firestore } from '@/lib/firebase';
 import {
@@ -223,11 +223,12 @@ export const getOrdersInRange = async (start: Date, end: Date): Promise<OrderDet
   });
 };
 
-export const getOrdersForUser = async (uid: string): Promise<OrderDetails[]> => {
+const readOrdersForUser = async (uid: string, ...extra: QueryConstraint[]): Promise<OrderDetails[]> => {
   const ordersQuery = query(
     collection(firestore, 'orders'),
     where('customerInfo.uid', '==', uid),
     orderBy('createdAt', 'desc'),
+    ...extra,
   );
   const snapshot = await getDocs(ordersQuery);
   return snapshot.docs.map((docSnap) => {
@@ -241,3 +242,9 @@ export const getOrdersForUser = async (uid: string): Promise<OrderDetails[]> => 
     } as OrderDetails;
   });
 };
+
+export const getOrdersForUser = (uid: string): Promise<OrderDetails[]> => readOrdersForUser(uid);
+
+/** The newest few orders, same query as getOrdersForUser (so the same index) plus a limit. */
+export const getRecentOrdersForUser = (uid: string, max = 10): Promise<OrderDetails[]> =>
+  readOrdersForUser(uid, limit(max));

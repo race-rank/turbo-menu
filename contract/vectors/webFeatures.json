@@ -1,0 +1,253 @@
+{
+  "description": "Call waiter table key, rate-prompt order choice, avatar crop. Constants: RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, AVATAR_SIZE.",
+  "functions": {
+    "constants": [
+      {
+        "name": "values",
+        "input": null,
+        "expected": {
+          "RATE_PROMPT_WINDOW_MS": 259200000,
+          "MAX_PROMPTED_IDS": 20,
+          "AVATAR_SIZE": 256
+        }
+      }
+    ],
+    "waiterTableKey": [
+      {
+        "name": "/table-4",
+        "input": "/table-4",
+        "expected": "table-4"
+      },
+      {
+        "name": "table-12",
+        "input": "table-12",
+        "expected": "table-12"
+      },
+      {
+        "name": "/table-4/extra",
+        "input": "/table-4/extra",
+        "expected": "table-4"
+      },
+      {
+        "name": "/bar",
+        "input": "/bar",
+        "expected": "bar"
+      },
+      {
+        "name": "bar",
+        "input": "bar",
+        "expected": "bar"
+      },
+      {
+        "name": "/table-1234",
+        "input": "/table-1234",
+        "expected": null
+      },
+      {
+        "name": "/table-",
+        "input": "/table-",
+        "expected": null
+      },
+      {
+        "name": "/menu",
+        "input": "/menu",
+        "expected": null
+      },
+      {
+        "name": "",
+        "input": "",
+        "expected": null
+      },
+      {
+        "name": "null",
+        "input": null,
+        "expected": null
+      }
+    ],
+    "pickRatePromptOrder": [
+      {
+        "name": "newest wins",
+        "input": {
+          "orders": [
+            {
+              "orderId": "old",
+              "status": "completed",
+              "createdAtMs": 1799827200000
+            },
+            {
+              "orderId": "new",
+              "status": "completed",
+              "createdAtMs": 1799996400000
+            }
+          ],
+          "promptedIds": [],
+          "nowMs": 1800000000000
+        },
+        "expected": "new"
+      },
+      {
+        "name": "rated, pending, prompted, stale skipped",
+        "input": {
+          "orders": [
+            {
+              "orderId": "rated",
+              "status": "completed",
+              "rating": 4,
+              "createdAtMs": 1799999999000
+            },
+            {
+              "orderId": "pending",
+              "status": "pending",
+              "createdAtMs": 1799999999000
+            },
+            {
+              "orderId": "asked",
+              "status": "completed",
+              "createdAtMs": 1799999999000
+            },
+            {
+              "orderId": "stale",
+              "status": "completed",
+              "createdAtMs": 1799740799999
+            }
+          ],
+          "promptedIds": [
+            "asked"
+          ],
+          "nowMs": 1800000000000
+        },
+        "expected": null
+      },
+      {
+        "name": "window edge included",
+        "input": {
+          "orders": [
+            {
+              "orderId": "edge",
+              "status": "completed",
+              "createdAtMs": 1799740800000
+            }
+          ],
+          "promptedIds": [],
+          "nowMs": 1800000000000
+        },
+        "expected": "edge"
+      }
+    ],
+    "rememberPrompted": [
+      {
+        "name": "append",
+        "input": {
+          "ids": [
+            "a"
+          ],
+          "orderId": "b"
+        },
+        "expected": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "name": "no duplicate",
+        "input": {
+          "ids": [
+            "a"
+          ],
+          "orderId": "a"
+        },
+        "expected": [
+          "a"
+        ]
+      },
+      {
+        "name": "cap",
+        "input": {
+          "ids": [
+            "o0",
+            "o1",
+            "o2",
+            "o3",
+            "o4",
+            "o5",
+            "o6",
+            "o7",
+            "o8",
+            "o9",
+            "o10",
+            "o11",
+            "o12",
+            "o13",
+            "o14",
+            "o15",
+            "o16",
+            "o17",
+            "o18",
+            "o19"
+          ],
+          "orderId": "fresh"
+        },
+        "expected": [
+          "o1",
+          "o2",
+          "o3",
+          "o4",
+          "o5",
+          "o6",
+          "o7",
+          "o8",
+          "o9",
+          "o10",
+          "o11",
+          "o12",
+          "o13",
+          "o14",
+          "o15",
+          "o16",
+          "o17",
+          "o18",
+          "o19",
+          "fresh"
+        ]
+      }
+    ],
+    "squareCropRect": [
+      {
+        "name": "landscape",
+        "input": {
+          "width": 400,
+          "height": 200
+        },
+        "expected": {
+          "sx": 100,
+          "sy": 0,
+          "size": 200
+        }
+      },
+      {
+        "name": "portrait odd",
+        "input": {
+          "width": 200,
+          "height": 401
+        },
+        "expected": {
+          "sx": 0,
+          "sy": 100,
+          "size": 200
+        }
+      },
+      {
+        "name": "square",
+        "input": {
+          "width": 300,
+          "height": 300
+        },
+        "expected": {
+          "sx": 0,
+          "sy": 0,
+          "size": 300
+        }
+      }
+    ]
+  }
+}

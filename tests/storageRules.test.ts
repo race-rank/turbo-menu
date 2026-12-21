@@ -75,3 +75,38 @@ describe('storage.rules: menu pictures', () => {
     await assertFails(uploadBytes(ref(admin(), 'avatars/x.webp'), bytes(), webp));
   });
 });
+
+describe('storage.rules: profile pictures', () => {
+  const alice = () => testEnv.authenticatedContext('alice-uid').storage();
+  const bob = () => testEnv.authenticatedContext('bob-uid').storage();
+
+  test('an account can upload its own small webp', async () => {
+    await assertSucceeds(uploadBytes(ref(alice(), 'avatars/alice-uid/a1.webp'), bytes(), webp));
+  });
+  test('not into someone else\'s folder, not when signed out', async () => {
+    await assertFails(uploadBytes(ref(bob(), 'avatars/alice-uid/b1.webp'), bytes(), webp));
+    await assertFails(uploadBytes(ref(guest(), 'avatars/alice-uid/g1.webp'), bytes(), webp));
+  });
+  test('a guest (anonymous sign-in) cannot upload, even into its own folder', async () => {
+    const anon = testEnv.authenticatedContext('anon-uid', { firebase: { sign_in_provider: 'anonymous' } }).storage();
+    await assertFails(uploadBytes(ref(anon, 'avatars/anon-uid/a1.webp'), bytes(), webp));
+  });
+  test('jpeg is allowed too: Safari/iOS cannot encode webp from a canvas', async () => {
+    await assertSucceeds(uploadBytes(ref(alice(), 'avatars/alice-uid/j1.jpg'), bytes(), { contentType: 'image/jpeg' }));
+  });
+  test('500KB or more, or not webp/jpeg, is refused', async () => {
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/big.webp'), bytes(500 * 1024), webp));
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/big.jpg'), bytes(500 * 1024), { contentType: 'image/jpeg' }));
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/p.png'), bytes(), { contentType: 'image/png' }));
+  });
+  test('any signed-in user can read; signed out cannot', async () => {
+    await seed('avatars/alice-uid/r1.webp');
+    await assertSucceeds(getBytes(ref(bob(), 'avatars/alice-uid/r1.webp')));
+    await assertFails(getBytes(ref(guest(), 'avatars/alice-uid/r1.webp')));
+  });
+  test('only the owner deletes', async () => {
+    await seed('avatars/alice-uid/d1.webp');
+    await assertFails(deleteObject(ref(bob(), 'avatars/alice-uid/d1.webp')));
+    await assertSucceeds(deleteObject(ref(alice(), 'avatars/alice-uid/d1.webp')));
+  });
+});

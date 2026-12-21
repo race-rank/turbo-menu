@@ -35,6 +35,9 @@ import {
 import { isValidTableId } from '../src/services/tableValidation';
 import { pairIdFor } from '../src/services/friendsService';
 import { convertCartItemToDbItem } from '../src/services/orderItem';
+import { waiterTableKey } from '../src/services/waiterCalls';
+import { RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, pickRatePromptOrder, rememberPrompted } from '../src/services/ratePrompt';
+import { squareCropRect, AVATAR_SIZE } from '../src/services/avatarCrop';
 
 type Case = { name: string; input: unknown; expected: unknown };
 type VectorFile = { description: string; functions: Record<string, Case[]> };
@@ -307,6 +310,41 @@ const files: Record<string, VectorFile> = {
         { name: 'custom build', input: { id: 'custom-1', type: 'custom', name: 'Custom Mix', price: 110, quantity: 2, image: 'data:image/webp;base64,AAAA', comboId: 'custom:abc', comboLabel: 'Virginia · Mint', hookahId: 'hk-virginia', flavorIds: ['fl-mint:virginia'], table: TABLE, tobaccoType: 'virginia', tobaccoStrength: 3, hookah: 'Virginia', flavors: ['Mint'], hasLED: true } },
         { name: 'mix', input: { id: 'mix-mx-turbo-mix', type: 'mix', name: 'Turbo Mix (Mix)', price: 100, quantity: 1, image: 't.webp', comboId: 'mix:mx-turbo', comboLabel: 'Turbo Mix', mixId: 'mx-turbo', table: TABLE, tobaccoType: 'mix' } },
       ], (item) => convertCartItemToDbItem(item as Parameters<typeof convertCartItemToDbItem>[0])),
+    },
+  },
+
+  webFeatures: {
+    description: 'Call waiter table key, rate-prompt order choice, avatar crop. Constants: RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, AVATAR_SIZE.',
+    functions: {
+      constants: build([{ name: 'values', input: null }], () => ({ RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, AVATAR_SIZE })),
+      waiterTableKey: build(
+        ['/table-4', 'table-12', '/table-4/extra', '/bar', 'bar', '/table-1234', '/table-', '/menu', '', null]
+          .map((raw) => ({ name: String(raw), input: raw })),
+        (raw) => waiterTableKey(raw as string | null),
+      ),
+      pickRatePromptOrder: build([
+        { name: 'newest wins', input: { orders: [
+          { orderId: 'old', status: 'completed', createdAtMs: T0 - 172_800_000 },
+          { orderId: 'new', status: 'completed', createdAtMs: T0 - 3_600_000 }], promptedIds: [], nowMs: T0 } },
+        { name: 'rated, pending, prompted, stale skipped', input: { orders: [
+          { orderId: 'rated', status: 'completed', rating: 4, createdAtMs: T0 - 1000 },
+          { orderId: 'pending', status: 'pending', createdAtMs: T0 - 1000 },
+          { orderId: 'asked', status: 'completed', createdAtMs: T0 - 1000 },
+          { orderId: 'stale', status: 'completed', createdAtMs: T0 - RATE_PROMPT_WINDOW_MS - 1 }],
+          promptedIds: ['asked'], nowMs: T0 } },
+        { name: 'window edge included', input: { orders: [
+          { orderId: 'edge', status: 'completed', createdAtMs: T0 - RATE_PROMPT_WINDOW_MS }], promptedIds: [], nowMs: T0 } },
+      ], ({ orders, promptedIds, nowMs }) => pickRatePromptOrder(orders, promptedIds, nowMs)),
+      rememberPrompted: build([
+        { name: 'append', input: { ids: ['a'], orderId: 'b' } },
+        { name: 'no duplicate', input: { ids: ['a'], orderId: 'a' } },
+        { name: 'cap', input: { ids: Array.from({ length: 20 }, (_, i) => `o${i}`), orderId: 'fresh' } },
+      ], ({ ids, orderId }) => rememberPrompted(ids, orderId)),
+      squareCropRect: build([
+        { name: 'landscape', input: { width: 400, height: 200 } },
+        { name: 'portrait odd', input: { width: 200, height: 401 } },
+        { name: 'square', input: { width: 300, height: 300 } },
+      ], ({ width, height }) => squareCropRect(width, height)),
     },
   },
 };
