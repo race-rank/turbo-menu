@@ -336,7 +336,11 @@ Reference: `src/services/drinksFeed.ts` (pure parsing, vectors in
 `src/hooks/useDrinksMenu.ts`, `src/pages/Drinks.tsx` (`/drinks`).
 
 Drinks are not in Firestore. Staff manage them in the turbolife.ro WordPress shop and the
-app reads the public WooCommerce Store API (no key, CORS open):
+app reads the public WooCommerce Store API (no key). The web app calls its own
+`/api/drinks/*`, which Vercel (`vercel.json`) and the Vite dev server forward to
+`https://turbolife.ro/wp-json/wc/store/v1/*`: turbolife.ro's page cache can serve a copy
+without `Access-Control-Allow-Origin`, so browsers can't call it directly. Native apps have
+no CORS and call turbolife.ro directly:
 
 - `GET https://turbolife.ro/wp-json/wc/store/v1/products?per_page=100&page=N`, from page 1
   until a page has fewer than 100 items or `X-WP-TotalPages` is reached, at most 10 pages.

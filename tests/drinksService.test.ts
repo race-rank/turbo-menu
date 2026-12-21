@@ -25,7 +25,7 @@ vi.mock('../src/services/drinksService', async (importOriginal) => {
   return { ...real, fetchDrinksMenu: (...a: unknown[]) => fetchMenu(...a) };
 });
 const real = await vi.importActual<typeof import('../src/services/drinksService')>('../src/services/drinksService');
-const { DRINKS_API, DRINKS_CACHE_KEY, readDrinksCache, writeDrinksCache } = real;
+const { DRINKS_API, DRINKS_UPSTREAM, DRINKS_CACHE_KEY, readDrinksCache, writeDrinksCache } = real;
 const { useDrinksMenu } = await import('../src/hooks/useDrinksMenu');
 
 afterEach(() => { cleanup(); localStorage.clear(); fetchMenu.mockReset(); });
@@ -41,7 +41,7 @@ type Route = (url: URL) => Response | Promise<Response>;
 const fakeFetch = (route: Route) => {
   const calls: string[] = [];
   const impl = vi.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input));
+    const url = new URL(String(input), 'http://localhost');
     calls.push(url.pathname + url.search);
     return route(url);
   }) as unknown as typeof fetch;
@@ -63,11 +63,12 @@ describe('fetchDrinksMenu', () => {
     const menu = await real.fetchDrinksMenu(impl);
     const productCalls = calls.filter((c) => c.includes('/products?'));
     expect(productCalls).toEqual([
-      '/wp-json/wc/store/v1/products?per_page=100&page=1',
-      '/wp-json/wc/store/v1/products?per_page=100&page=2',
+      '/api/drinks/products?per_page=100&page=1',
+      '/api/drinks/products?per_page=100&page=2',
     ]);
-    expect(calls).toContain('/wp-json/wc/store/v1/products/categories');
-    expect(DRINKS_API).toBe('https://turbolife.ro/wp-json/wc/store/v1');
+    expect(calls).toContain('/api/drinks/products/categories');
+    expect(DRINKS_API).toBe('/api/drinks');
+    expect(DRINKS_UPSTREAM).toBe('https://turbolife.ro/wp-json/wc/store/v1');
     const total = menu.categories.reduce((n, c) => n + c.drinks.length, 0);
     expect(total).toBe(141);
     expect(menu.categories.map((c) => c.name)).toEqual(['Cocktails', 'Smoothies & Milkshakes', 'Vin', 'Other']);

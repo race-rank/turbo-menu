@@ -1,10 +1,17 @@
 /**
  * Loads the drinks menu from the public turbolife.ro WooCommerce Store API
- * (no key, CORS open) and caches it in localStorage.
+ * (no key) and caches it in localStorage.
+ *
+ * The browser calls our own /api/drinks, which Vercel (vercel.json) and the
+ * Vite dev server (vite.config.ts) forward to turbolife.ro. Calling turbolife.ro
+ * directly is not reliable: its LiteSpeed page cache serves one copy of each
+ * URL to everyone, and a copy first cached for a request without an Origin
+ * header has no Access-Control-Allow-Origin, so browsers block it.
  */
 import { groupDrinks, parseStoreCategories, parseStoreProduct, type Drink, type DrinkCategory } from './drinksFeed';
 
-export const DRINKS_API = 'https://turbolife.ro/wp-json/wc/store/v1';
+export const DRINKS_UPSTREAM = 'https://turbolife.ro/wp-json/wc/store/v1';
+export const DRINKS_API = '/api/drinks';
 export const DRINKS_CACHE_KEY = 'turbo-drinks-cache';
 export interface DrinksMenu { fetchedAtMs: number; categories: DrinkCategory[] }
 
