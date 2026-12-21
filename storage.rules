@@ -20,5 +20,16 @@ service firebase.storage {
       // No update: a changed picture is a new file. No client delete: an old
       // menu snapshot or a cached page may still point at the file.
     }
+
+    // Profile pictures. Resized to 256px webp in the browser, so 500KB is a
+    // generous ceiling. Readable by any signed-in user: friends' lists show
+    // them, and the random file name keeps URLs unguessable anyway.
+    match /avatars/{uid}/{file} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 500 * 1024
+        && request.resource.contentType == 'image/webp';
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }

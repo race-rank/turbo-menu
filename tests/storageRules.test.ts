@@ -75,3 +75,30 @@ describe('storage.rules: menu pictures', () => {
     await assertFails(uploadBytes(ref(admin(), 'avatars/x.webp'), bytes(), webp));
   });
 });
+
+describe('storage.rules: profile pictures', () => {
+  const alice = () => testEnv.authenticatedContext('alice-uid').storage();
+  const bob = () => testEnv.authenticatedContext('bob-uid').storage();
+
+  test('an account can upload its own small webp', async () => {
+    await assertSucceeds(uploadBytes(ref(alice(), 'avatars/alice-uid/a1.webp'), bytes(), webp));
+  });
+  test('not into someone else\'s folder, not when signed out', async () => {
+    await assertFails(uploadBytes(ref(bob(), 'avatars/alice-uid/b1.webp'), bytes(), webp));
+    await assertFails(uploadBytes(ref(guest(), 'avatars/alice-uid/g1.webp'), bytes(), webp));
+  });
+  test('500KB or more, or not webp, is refused', async () => {
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/big.webp'), bytes(500 * 1024), webp));
+    await assertFails(uploadBytes(ref(alice(), 'avatars/alice-uid/p.png'), bytes(), { contentType: 'image/png' }));
+  });
+  test('any signed-in user can read; signed out cannot', async () => {
+    await seed('avatars/alice-uid/r1.webp');
+    await assertSucceeds(getBytes(ref(bob(), 'avatars/alice-uid/r1.webp')));
+    await assertFails(getBytes(ref(guest(), 'avatars/alice-uid/r1.webp')));
+  });
+  test('only the owner deletes', async () => {
+    await seed('avatars/alice-uid/d1.webp');
+    await assertFails(deleteObject(ref(bob(), 'avatars/alice-uid/d1.webp')));
+    await assertSucceeds(deleteObject(ref(alice(), 'avatars/alice-uid/d1.webp')));
+  });
+});
