@@ -42,6 +42,8 @@ import { DatabaseHookah, DatabaseTobaccoType, DatabaseFlavor, DatabaseRecommende
 import type { FeaturedHookah } from '@/types/database';
 import { MAX_PROMO_TEXT_LENGTH } from '@/services/hookahOfTheDay';
 import { Checkbox } from '@/components/ui/checkbox';
+import { setChristmasTheme } from '@/services/themeService';
+import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import {
   Select,
   SelectContent,
@@ -59,6 +61,8 @@ const MenuManagement = () => {
   const [featured, setFeatured] = useState<FeaturedHookah | undefined>(undefined);
   const [featuredPromo, setFeaturedPromo] = useState('');
   const [featuredSaving, setFeaturedSaving] = useState(false);
+  const { theme, setTheme } = useSeasonalTheme();
+  const [themeSaving, setThemeSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('hookahs');
   
@@ -189,6 +193,22 @@ const MenuManagement = () => {
 
   // Picking a new hookah IS the unset of the previous one - the pointer holds a
   // single id - so there is nothing to clear first.
+  // Customers pick it up on their next page load. Not part of the menu
+  // snapshot, so no republish is needed.
+  const handleChristmasTheme = async (on: boolean) => {
+    setThemeSaving(true);
+    try {
+      await setChristmasTheme(on);
+      setTheme(on ? 'christmas' : null);
+      toast({ title: on ? 'Christmas theme on' : 'Christmas theme off' });
+    } catch (error) {
+      console.error('Error saving the theme:', error);
+      toast({ title: 'Could not change the theme', description: 'Try again.', variant: 'destructive' });
+    } finally {
+      setThemeSaving(false);
+    }
+  };
+
   const handleSetFeatured = async (hookahId: string) => {
     setFeaturedSaving(true);
     try {
@@ -551,6 +571,24 @@ const MenuManagement = () => {
                 Add Hookah
               </Button>
             </div>
+
+            <Card className="bg-turbo-card border-red-500/40 mb-6">
+              <CardContent className="flex items-center justify-between gap-4 p-4">
+                <div>
+                  <h3 className="font-semibold">Christmas theme</h3>
+                  <p className="text-xs text-turbo-muted">
+                    Christmas colours on every customer page, with Santa, snow and a
+                    garland on the menu. Staff pages are not affected.
+                  </p>
+                </div>
+                <Switch
+                  checked={theme === 'christmas'}
+                  onCheckedChange={handleChristmasTheme}
+                  disabled={themeSaving}
+                  aria-label="Christmas theme"
+                />
+              </CardContent>
+            </Card>
 
             <Card className="bg-turbo-card border-amber-400/40 mb-6">
               <CardContent className="p-4 space-y-3">

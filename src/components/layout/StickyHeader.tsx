@@ -1,5 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
+import { ChristmasGarland } from '@/components/christmas/ChristmasGarland';
 
 interface StickyHeaderProps {
   children: ReactNode;
@@ -8,6 +10,7 @@ interface StickyHeaderProps {
 
 export const StickyHeader: React.FC<StickyHeaderProps> = ({ children, className }) => {
   const [scrolled, setScrolled] = useState(false);
+  const { christmas } = useSeasonalTheme();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,6 +36,7 @@ export const StickyHeader: React.FC<StickyHeaderProps> = ({ children, className 
       <div className="container mx-auto px-4 py-3">
         {children}
       </div>
+      {christmas && <ChristmasGarland />}
     </header>
   );
 };

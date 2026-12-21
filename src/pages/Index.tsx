@@ -14,6 +14,8 @@ import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
+import { Snowfall } from '@/components/christmas/Snowfall';
+import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -77,6 +79,7 @@ const Index = () => {
   const location = useLocation();
   const { setTable } = useTable();
   const { user } = useAuth();
+  const { christmas } = useSeasonalTheme();
   // /save-favourite: the same menu, but every "add to cart" saves a favourite.
   const saveMode = isSaveFavoriteMode(location.pathname);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
@@ -779,6 +782,7 @@ const Index = () => {
   // LCP off the Firestore round trip.
   return (
     <div className="min-h-screen pb-24">
+      {christmas && <Snowfall />}
       <StickyHeader>
         <header className="flex items-center justify-between p-1">
           <NavigationSidebar />

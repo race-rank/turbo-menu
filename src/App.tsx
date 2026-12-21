@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { PokeProvider } from "@/contexts/PokeContext";
 import { OrderTrackingProvider } from "@/contexts/OrderTrackingContext";
 import { TableProvider } from '@/contexts/TableContext';
+import { SeasonalThemeProvider } from "@/contexts/SeasonalThemeContext";
 import { AdminGuard } from "@/components/AdminGuard";
 import { OrderStatusTracker } from "@/components/OrderStatusTracker";
 import Index from "./pages/Index";
@@ -46,6 +47,7 @@ const App = () => {
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
+                    <SeasonalThemeProvider>
                     <Suspense fallback={<RouteFallback />}>
                       <Routes>
                         <Route path="/" element={<RedirectPage />} />
@@ -83,6 +85,7 @@ const App = () => {
                       </Routes>
                     </Suspense>
                     <OrderStatusTracker />
+                    </SeasonalThemeProvider>
                   </BrowserRouter>
                 </OrderTrackingProvider>
               </TableProvider>
