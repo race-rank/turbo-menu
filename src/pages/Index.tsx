@@ -908,14 +908,18 @@ const Index = () => {
               {hookahs.map((hookah) => (
                 <Card
                   key={hookah.id}
-                  className={`bg-turbo-card border ${getHookahTypeBorder(getHookahTobaccoType(hookah.name))} cursor-pointer transition-all ${
+                  className={`relative bg-turbo-card border ${getHookahTypeBorder(getHookahTobaccoType(hookah.name))} cursor-pointer transition-all ${
                     selectedHookah === hookah.id ? 'border-4' : 'border-2'
-                  } ${hookahOfTheDay?.hookah.id === hookah.id ? 'ring-2 ring-amber-400' : ''}`}
+                  }`}
                   onClick={() => setSelectedHookah(hookah.id)}
                 >
-                  <CardContent className="p-4 text-center">
+                  {/* The selected card's border is 2px thicker; 2px less padding
+                      keeps its contents exactly where the other cards' are. */}
+                  <CardContent className={`${selectedHookah === hookah.id ? 'p-[14px]' : 'p-4'} text-center`}>
+                    {/* A pill on the top edge, out of the flow, so the featured
+                        card's picture, name and price line up with the others. */}
                     {hookahOfTheDay?.hookah.id === hookah.id && (
-                      <p className="mb-1 flex items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
+                      <p className="absolute -top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-amber-400 bg-turbo-card px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
                         <Star className="h-3 w-3 fill-current" />
                         Today
                       </p>
