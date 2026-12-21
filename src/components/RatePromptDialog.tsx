@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { StarRating } from '@/components/StarRating';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { getOrdersForUser, type OrderDetails } from '@/services/orderService';
+import { getRecentOrdersForUser, type OrderDetails } from '@/services/orderService';
 import { rateOrder } from '@/services/ratingsService';
 import { pickRatePromptOrder, readPrompted, rememberPrompted, writePrompted } from '@/services/ratePrompt';
 
@@ -28,11 +28,14 @@ export const RatePromptDialog: React.FC = () => {
   useEffect(() => {
     if (loading || !uid || shown.current) return;
     let cancelled = false;
-    getOrdersForUser(uid).then((orders) => {
+    getRecentOrdersForUser(uid).then((orders) => {
       if (cancelled || shown.current) return;
+      // Only orders that can be rated (filed under the first item's combo),
+      // so an unrateable newest order does not hide an older rateable one.
+      const rateable = orders.filter((o) => o.items?.[0]?.comboId);
       const prompted = readPrompted();
       const id = pickRatePromptOrder(
-        orders.map((o) => ({
+        rateable.map((o) => ({
           orderId: o.orderId,
           status: o.status,
           rating: o.rating,
@@ -41,8 +44,8 @@ export const RatePromptDialog: React.FC = () => {
         prompted,
         Date.now(),
       );
-      const picked = orders.find((o) => o.orderId === id);
-      if (!picked?.items?.[0]?.comboId) return;
+      const picked = rateable.find((o) => o.orderId === id);
+      if (!picked) return;
       shown.current = true;
       writePrompted(rememberPrompted(prompted, picked.orderId));
       setOrder(picked);
