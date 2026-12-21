@@ -106,11 +106,12 @@ const Drinks = () => {
       </StickyHeader>
       <MenuSwitch active="drinks" />
       {status === 'ready' && categories.length > 0 && (
-        // Sticks right under the header (73px: py-3 + p-1 + the 40px button + border).
-        // The extra top padding at Christmas clears the garland hanging below it.
+        // Sticks right under the header: StickyHeader publishes its height as
+        // --sticky-header-h. The extra top padding at Christmas clears the
+        // garland hanging below it.
         <nav
           aria-label="Drink categories"
-          className={`sticky top-[73px] z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 border-b border-border ${christmas ? 'pt-4' : 'pt-2'} pb-2 mt-4`}
+          className={`sticky top-[var(--sticky-header-h,105px)] z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 border-b border-border ${christmas ? 'pt-4' : 'pt-2'} pb-2 mt-4`}
         >
           <div className="container mx-auto px-4 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categories.map((category) => (
@@ -144,7 +145,7 @@ const Drinks = () => {
           )}
           {status === 'ready' && categories.map((category) => (
             // scroll-mt clears the sticky header + category chips.
-            <section key={category.id} id={sectionId(category.id)} className="scroll-mt-[140px]">
+            <section key={category.id} id={sectionId(category.id)} className="scroll-mt-[calc(var(--sticky-header-h,105px)+80px)]">
               <h2 className="text-xl font-semibold mb-6">{category.name}</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {category.drinks.map((drink) => (
