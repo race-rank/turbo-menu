@@ -12,7 +12,7 @@ describe('seasonal theme: pure rules', () => {
   });
 
   it('applies to customer pages and never to staff pages', () => {
-    for (const path of ['/', '/table-7', '/bar', '/cart', '/account', '/friends/abc', '/my-orders', '/save-favourite']) {
+    for (const path of ['/', '/table-7', '/bar', '/cart', '/account', '/friends/abc', '/my-orders', '/save-favourite', '/drinks']) {
       expect(isCustomerPath(path)).toBe(true);
     }
     for (const path of ['/admin', '/menu-management', '/statistics', '/hookah-bar-admin', '/admin/x']) {

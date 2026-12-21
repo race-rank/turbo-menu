@@ -19,3 +19,7 @@ export const drinkCartItem = (drink: Drink, table: string): Omit<CartItem, 'quan
 /** First item that can carry a rating: not a drink, has a comboId. */
 export const ratedItemOf = <T extends { type?: string; comboId?: string }>(items: T[] | undefined): T | undefined =>
   items?.find((i) => i.type !== 'drink' && !!i.comboId);
+
+/** "32 Lei" for whole prices, "12,50 Lei" otherwise (Romanian decimal comma). */
+export const formatLei = (lei: number): string =>
+  `${Number.isInteger(lei) ? String(lei) : lei.toFixed(2).replace('.', ',')} Lei`;

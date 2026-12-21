@@ -13,6 +13,7 @@ import { toast } from '@/hooks/use-toast';
 import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
+import { MenuSwitch } from '@/components/MenuSwitch';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
 import { CallWaiterButton } from '@/components/CallWaiterButton';
 import { RatePromptDialog } from '@/components/RatePromptDialog';
@@ -804,6 +805,7 @@ const Index = () => {
           )}
         </header>
       </StickyHeader>
+      {!saveMode && <MenuSwitch active="hookah" />}
       <main className="container mx-auto px-4 py-6">
         <div className="container mx-auto px-4 py-6 space-y-8">
           {saveMode && <SaveFavoriteBanner onCancel={() => navigate('/account')} />}

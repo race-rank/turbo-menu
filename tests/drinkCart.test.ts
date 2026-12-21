@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drinkCartItem, drinkComboId, ratedItemOf } from '../src/services/drinkCart';
+import { drinkCartItem, drinkComboId, formatLei, ratedItemOf } from '../src/services/drinkCart';
 import type { Drink } from '../src/services/drinksFeed';
 
 const drink: Drink = {
@@ -37,5 +37,13 @@ describe('ratedItemOf', () => {
   it('treats an item with no type as a hookah (old orders)', () => {
     const old = { comboId: 'custom:x' };
     expect(ratedItemOf([old])).toBe(old);
+  });
+});
+
+describe('formatLei', () => {
+  it('drops decimals for whole prices, else two with a comma', () => {
+    expect(formatLei(32)).toBe('32 Lei');
+    expect(formatLei(12.5)).toBe('12,50 Lei');
+    expect(formatLei(0)).toBe('0 Lei');
   });
 });
