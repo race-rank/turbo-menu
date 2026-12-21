@@ -809,7 +809,7 @@ const Index = () => {
           {saveMode && <SaveFavoriteBanner onCancel={() => navigate('/account')} />}
           <section>
             <WelcomeHeader />
-            <CallWaiterButton />
+            {!saveMode && <CallWaiterButton />}
           </section>
           {/* Its button orders; save mode orders nothing. */}
           {!saveMode && hookahOfTheDay && (
