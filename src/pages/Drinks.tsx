@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -45,6 +45,13 @@ const Drinks = () => {
   const { menu, status, retry } = useDrinksMenu();
   const [openDrink, setOpenDrink] = useState<Drink | null>(null);
 
+  // Cart lines already announced. Taps can land before the next render, so
+  // the render's quantity alone would toast twice on a fast double tap.
+  const toasted = useRef(new Set<string>());
+  useEffect(() => {
+    toasted.current = new Set(state.items.map((item) => item.id));
+  }, [state.items]);
+
   const cartItemCount = getItemCount();
   const quantityOf = (drink: Drink) =>
     state.items.find((item) => item.id === drinkComboId(drink.productId))?.quantity ?? 0;
@@ -60,11 +67,12 @@ const Drinks = () => {
       });
       return;
     }
-    const first = quantityOf(drink) === 0;
+    const id = drinkComboId(drink.productId);
     addItem(drinkCartItem(drink, tableId as string));
     successHaptic();
     // One toast per drink, not per tap on +.
-    if (first) {
+    if (!toasted.current.has(id)) {
+      toasted.current.add(id);
       toast({ title: "Added to cart", description: `${drink.name} has been added to your cart!` });
     }
   };

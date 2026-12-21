@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './support/animationEvents';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -86,6 +86,21 @@ it('Add with a table turns into a stepper that counts up and down', () => {
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
   expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
+});
+
+it('a fast double tap on Add toasts once, and again after the drink left the cart', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  const add = within(card('Cola')).getByRole('button', { name: 'Add Cola' });
+  // Both taps land before React re-renders the button into a stepper.
+  act(() => { add.click(); add.click(); });
+  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
+  const added = () => vi.mocked(toast).mock.calls.filter(([t]) => t.title === 'Added to cart').length;
+  expect(added()).toBe(1);
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(added()).toBe(2);
 });
 
 it('Add without a table shows the table toast and adds nothing', () => {
