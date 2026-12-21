@@ -14,6 +14,7 @@ import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
+import { CallWaiterButton } from '@/components/CallWaiterButton';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
@@ -807,6 +808,7 @@ const Index = () => {
           {saveMode && <SaveFavoriteBanner onCancel={() => navigate('/account')} />}
           <section>
             <WelcomeHeader />
+            <CallWaiterButton />
           </section>
           {/* Its button orders; save mode orders nothing. */}
           {!saveMode && hookahOfTheDay && (
