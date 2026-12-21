@@ -465,6 +465,23 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Call waiter. One document per table, so a second tap on an open call is
+    // an update and refused: nothing to rate-limit. Guests can call (they are
+    // signed in anonymously). Customers may read one document - their own
+    // table's - but only staff may list them all.
+    match /waiterCalls/{tableId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && tableId.matches('table-[0-9]{1,3}|bar')
+        && request.resource.data.keys().hasOnly(['tableId', 'uid', 'createdAt'])
+        && request.resource.data.tableId == tableId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
     // A guest's proof of ownership over what it created before signing in.
     //
     // The device generates a random secret S and keeps it in localStorage;
