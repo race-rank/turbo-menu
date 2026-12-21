@@ -66,10 +66,11 @@ describe('parseStoreProduct', () => {
     expect(d.categoryName).toBe('Other');
   });
 
-  it('rejects a non-numeric or negative price, no id, no name', () => {
+  it('rejects a non-numeric, negative or zero price, no id, no name', () => {
     const base = byId(27068) as Record<string, unknown>;
     expect(parseStoreProduct({ ...base, prices: { price: 'abc', currency_minor_unit: 2 } })).toBeNull();
     expect(parseStoreProduct({ ...base, prices: { price: '-100', currency_minor_unit: 2 } })).toBeNull();
+    expect(parseStoreProduct({ ...base, prices: { price: '0', currency_minor_unit: 2 } })).toBeNull();
     expect(parseStoreProduct({ ...base, prices: undefined })).toBeNull();
     expect(parseStoreProduct({ ...base, id: undefined })).toBeNull();
     expect(parseStoreProduct({ ...base, name: '  ' })).toBeNull();

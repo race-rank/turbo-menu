@@ -28,7 +28,7 @@ send them as one order.
 | `productId` | `id` |
 | `name` | `name`, HTML entities decoded, tags stripped |
 | `description` | `short_description`, same cleaning |
-| `priceLei` | `prices.price / 10^currency_minor_unit` (e.g. `"3200"`, 2 → 32) |
+| `priceLei` | `prices.price / 10^currency_minor_unit` (e.g. `"3200"`, 2 → 32); must be > 0, else the product is dropped |
 | `image` | `images[0]` → `{ src: thumbnail, srcSet: srcset }` or null |
 | `categoryId`, `categoryName` | `categories[0]`; none → `0`, `"Other"` |
 | `nutrition` | `attributes[]` → `{ name, value: terms[0].name }`, skipping empty |

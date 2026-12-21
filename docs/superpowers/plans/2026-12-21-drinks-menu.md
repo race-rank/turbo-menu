@@ -62,7 +62,7 @@ export const groupDrinks = (drinks: Drink[], categories: Array<{ id: number; nam
 ```
 
 Rules:
-- `priceLei = Number(prices.price) / 10 ** Number(prices.currency_minor_unit ?? 2)`; must be finite and ≥ 0, else null.
+- `priceLei = Number(prices.price) / 10 ** Number(prices.currency_minor_unit ?? 2)`; must be finite and > 0, else null (a 0 Lei product is dropped).
 - `image`: first entry of `images` with a string `thumbnail` → `{ src: thumbnail, srcSet: srcset ?? '' }`; else null. Only `https://` URLs are accepted (else null).
 - `categoryName` uses the product's own `categories[0].name` cleaned; `groupDrinks` prefers the categories-endpoint name for the id.
 - `nutrition`: for each `attributes[]` with a non-empty `terms[0].name`: `{ name: cleanFeedText(name), value: cleanFeedText(terms[0].name) }`.

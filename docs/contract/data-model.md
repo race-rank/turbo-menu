@@ -351,7 +351,7 @@ Parsing (`parseStoreProduct`, a product becomes a `Drink` or is dropped):
 | `productId` | `id` (required) |
 | `name` | `name`, cleaned (required, non-empty) |
 | `description` | `short_description`, cleaned |
-| `priceLei` | `prices.price / 10^(prices.currency_minor_unit ?? 2)`; must be finite and ≥ 0, else the product is dropped |
+| `priceLei` | `prices.price / 10^(prices.currency_minor_unit ?? 2)`; must be finite and > 0, else the product is dropped (a 0 Lei product cannot be ordered) |
 | `image` | first `images[]` entry with a string `thumbnail` → `{ src: thumbnail, srcSet: srcset ?? '' }`; only `https://` URLs, else `null` |
 | `categoryId`, `categoryName` | `categories[0]`; none → `0`, `"Other"` |
 | `nutrition` | each `attributes[]` with a non-empty `terms[0].name` → `{ name, value: terms[0].name }`, both cleaned |

@@ -63,7 +63,7 @@ const parsePrice = (prices: unknown): number | null => {
   if (typeof price === 'string' && price.trim() === '') return null;
   const minor = Number(prices.currency_minor_unit ?? 2);
   const lei = Number(price) / 10 ** minor;
-  return Number.isFinite(lei) && lei >= 0 ? lei : null;
+  return Number.isFinite(lei) && lei > 0 ? lei : null;
 };
 
 const parseImage = (images: unknown): DrinkImage | null => {

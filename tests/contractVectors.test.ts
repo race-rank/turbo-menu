@@ -355,7 +355,7 @@ const files: Record<string, VectorFile> = {
   drinks: {
     description: 'turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, '
       + 'collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), '
-      + 'https thumbnails only, no category = id 0 "Other"; null for no id, no name or bad price. '
+      + 'https thumbnails only, no category = id 0 "Other"; null for no id, no name or a price that is not > 0. '
       + 'groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last. '
       + 'drinkCartItem: id = comboId = "drink:{productId}", price in lei at add time, image = thumbnail or "". '
       + 'ratedItemOf: first item that is not a drink and has a comboId (null when none).',
@@ -376,6 +376,7 @@ const files: Record<string, VectorFile> = {
       parseStoreProduct: build([
         ...(storeApiProducts as Array<{ id: number; name: string }>).map((p) => ({ name: `fixture ${p.id}`, input: p as unknown })),
         { name: 'non-numeric price', input: { id: 1, name: 'X', prices: { price: 'abc', currency_minor_unit: 2 } } },
+        { name: 'zero price', input: { id: 4, name: 'Z', prices: { price: '0', currency_minor_unit: 2 } } },
         { name: 'no name', input: { id: 2, name: '', prices: { price: '100', currency_minor_unit: 2 } } },
         { name: 'http image rejected, minor unit default', input: {
           id: 3, name: 'Y', prices: { price: '1550' }, images: [{ thumbnail: 'http://x/a.png', srcset: '' }] } },
