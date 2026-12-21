@@ -38,6 +38,8 @@ import { convertCartItemToDbItem } from '../src/services/orderItem';
 import { waiterTableKey } from '../src/services/waiterCalls';
 import { RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, pickRatePromptOrder, rememberPrompted } from '../src/services/ratePrompt';
 import { squareCropRect, AVATAR_SIZE } from '../src/services/avatarCrop';
+import { cleanFeedText, groupDrinks, parseStoreProduct, type Drink } from '../src/services/drinksFeed';
+import storeApiProducts from './fixtures/storeApiProducts.json';
 
 type Case = { name: string; input: unknown; expected: unknown };
 type VectorFile = { description: string; functions: Record<string, Case[]> };
@@ -345,6 +347,45 @@ const files: Record<string, VectorFile> = {
         { name: 'portrait odd', input: { width: 200, height: 401 } },
         { name: 'square', input: { width: 300, height: 300 } },
       ], ({ width, height }) => squareCropRect(width, height)),
+    },
+  },
+
+  drinks: {
+    description: 'turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, '
+      + 'collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), '
+      + 'https thumbnails only, no category = id 0 "Other"; null for no id, no name or bad price. '
+      + 'groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last.',
+    functions: {
+      cleanFeedText: build([
+        { name: 'numeric apostrophe', input: 'Bailey&#8217;s Dream' },
+        { name: 'numeric en dash', input: 'Purcari Nocturne &#8211; Rose (750 ml)' },
+        { name: 'amp', input: 'Shots &amp; others' },
+        { name: 'hex entity', input: '&#x41;&#x103;' },
+        { name: 'named set', input: '&lt;&gt;&quot;&apos;&ndash;&mdash;&rsquo;&lsquo;&rdquo;&ldquo;&hellip;' },
+        { name: 'paragraph tags stripped', input: '<p>lapte*,  frisca*</p>\n<p>x</p>' },
+        { name: 'nbsp trimmed', input: '&nbsp;Cola&nbsp;' },
+        { name: 'unknown entity kept', input: 'a &bogus; b' },
+        { name: 'encoded tag stays text', input: '&lt;script&gt;x&lt;/script&gt;' },
+        { name: 'empty', input: '' },
+        { name: 'null', input: null },
+      ], (s) => cleanFeedText(s as string | null)),
+      parseStoreProduct: build([
+        ...(storeApiProducts as Array<{ id: number; name: string }>).map((p) => ({ name: `fixture ${p.id}`, input: p as unknown })),
+        { name: 'non-numeric price', input: { id: 1, name: 'X', prices: { price: 'abc', currency_minor_unit: 2 } } },
+        { name: 'no name', input: { id: 2, name: '', prices: { price: '100', currency_minor_unit: 2 } } },
+        { name: 'http image rejected, minor unit default', input: {
+          id: 3, name: 'Y', prices: { price: '1550' }, images: [{ thumbnail: 'http://x/a.png', srcset: '' }] } },
+      ], (raw) => parseStoreProduct(raw)),
+      groupDrinks: build([
+        { name: 'ro collation, empty hidden, other last', input: {
+          drinks: ([
+            [1, 'Pepsi', 2], [2, 'Cola', 2], [3, 'Mojito', 1], [4, 'Matcha', 0], [5, 'Stray', 99], [6, 'Ursus', 3],
+          ] as const).map(([productId, name, categoryId]): Drink => ({
+            productId, name, description: '', priceLei: 10, image: null, categoryId, categoryName: 'feed name', nutrition: [],
+          })),
+          categories: [{ id: 1, name: 'Razz' }, { id: 2, name: 'Răcoritoare' }, { id: 3, name: 'Bere' }, { id: 4, name: 'Empty' }],
+        } },
+      ], ({ drinks, categories }) => groupDrinks(drinks, categories)),
     },
   },
 };

@@ -1,0 +1,1674 @@
+{
+  "description": "turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), https thumbnails only, no category = id 0 \"Other\"; null for no id, no name or bad price. groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last.",
+  "functions": {
+    "cleanFeedText": [
+      {
+        "name": "numeric apostrophe",
+        "input": "Bailey&#8217;s Dream",
+        "expected": "Bailey’s Dream"
+      },
+      {
+        "name": "numeric en dash",
+        "input": "Purcari Nocturne &#8211; Rose (750 ml)",
+        "expected": "Purcari Nocturne – Rose (750 ml)"
+      },
+      {
+        "name": "amp",
+        "input": "Shots &amp; others",
+        "expected": "Shots & others"
+      },
+      {
+        "name": "hex entity",
+        "input": "&#x41;&#x103;",
+        "expected": "Aă"
+      },
+      {
+        "name": "named set",
+        "input": "&lt;&gt;&quot;&apos;&ndash;&mdash;&rsquo;&lsquo;&rdquo;&ldquo;&hellip;",
+        "expected": "<>\"'–—’‘”“…"
+      },
+      {
+        "name": "paragraph tags stripped",
+        "input": "<p>lapte*,  frisca*</p>\n<p>x</p>",
+        "expected": "lapte*, frisca* x"
+      },
+      {
+        "name": "nbsp trimmed",
+        "input": "&nbsp;Cola&nbsp;",
+        "expected": "Cola"
+      },
+      {
+        "name": "unknown entity kept",
+        "input": "a &bogus; b",
+        "expected": "a &bogus; b"
+      },
+      {
+        "name": "encoded tag stays text",
+        "input": "&lt;script&gt;x&lt;/script&gt;",
+        "expected": "<script>x</script>"
+      },
+      {
+        "name": "empty",
+        "input": "",
+        "expected": ""
+      },
+      {
+        "name": "null",
+        "input": null,
+        "expected": ""
+      }
+    ],
+    "parseStoreProduct": [
+      {
+        "name": "fixture 27068",
+        "input": {
+          "id": 27068,
+          "name": "Bailey&#8217;s Dream",
+          "parent": 0,
+          "type": "simple",
+          "variation": "",
+          "permalink": "https://turbolife.ro/product/baileys-dream/",
+          "sku": "",
+          "short_description": "<p>Bailey&#8217;s, vodka, banuti de ciocolata*, sirop de alune prajite*</p>",
+          "description": "",
+          "on_sale": false,
+          "prices": {
+            "price": "3200",
+            "regular_price": "3200",
+            "sale_price": "3200",
+            "price_range": null,
+            "currency_code": "RON",
+            "currency_symbol": "lei",
+            "currency_minor_unit": 2,
+            "currency_decimal_separator": ",",
+            "currency_thousand_separator": ".",
+            "currency_prefix": "",
+            "currency_suffix": "lei"
+          },
+          "price_html": "<span class=\"woocommerce-Price-amount amount\">32,00<span class=\"woocommerce-Price-currencySymbol\">lei</span></span>",
+          "average_rating": "0",
+          "review_count": 0,
+          "images": [
+            {
+              "id": 27069,
+              "src": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini.png",
+              "thumbnail": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png",
+              "srcset": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini.png 1254w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png 300w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-1024x1024.png 1024w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-150x150.png 150w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-768x768.png 768w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-600x600.png 600w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-64x64.png 64w",
+              "sizes": "(max-width: 1254px) 100vw, 1254px",
+              "name": "Winter Edition Coffee Martini",
+              "alt": ""
+            }
+          ],
+          "categories": [
+            {
+              "id": 372,
+              "name": "Cocktails",
+              "slug": "misfire-cocktails",
+              "link": "https://turbolife.ro/product-category/misfire-cocktails/"
+            }
+          ],
+          "tags": [],
+          "attributes": [
+            {
+              "id": 4,
+              "name": "Grăsimi",
+              "taxonomy": "pa_grasimi",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 461,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "name": "Acizi grași saturați",
+              "taxonomy": "pa_acizi-grasi-saturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 397,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "name": "Acizi grași mononesaturați",
+              "taxonomy": "pa_acizi-grasi-mononesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 382,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "name": "Acizi grași polinesaturați",
+              "taxonomy": "pa_acizi-grasi-polinesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 383,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "name": "Glucide",
+              "taxonomy": "pa_glucide",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 633,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "name": "Zaharuri",
+              "taxonomy": "pa_zaharuri",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 634,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "name": "Polioli",
+              "taxonomy": "pa_polioli",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 386,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 11,
+              "name": "Amidon",
+              "taxonomy": "pa_amidon",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 387,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "name": "Fibre",
+              "taxonomy": "pa_fibre",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 388,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "name": "Proteine",
+              "taxonomy": "pa_proteine",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 635,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 14,
+              "name": "Sare",
+              "taxonomy": "pa_sare",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 465,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 15,
+              "name": "Salatrim",
+              "taxonomy": "pa_salatrim",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 391,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "name": "Alcool etilic",
+              "taxonomy": "pa_alcool-etilic",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 392,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 17,
+              "name": "Acizi organici",
+              "taxonomy": "pa_acizi-organici",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 393,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 18,
+              "name": "Valoare energetică kcal",
+              "taxonomy": "pa_valoare-energetica-kcal",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 636,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            },
+            {
+              "id": 19,
+              "name": "Valoare energetică kj",
+              "taxonomy": "pa_valoare-energetica-kj",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 637,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            }
+          ],
+          "variations": [],
+          "has_options": false,
+          "is_purchasable": true,
+          "is_in_stock": true,
+          "is_on_backorder": false,
+          "low_stock_remaining": null,
+          "sold_individually": false,
+          "add_to_cart": {
+            "text": "Adaugă în coș",
+            "description": "Adaugă &bdquo;Bailey&#8217;s Dream&rdquo; în coșul tău",
+            "url": "?add-to-cart=27068",
+            "minimum": 1,
+            "maximum": 9999,
+            "multiple_of": 1
+          },
+          "extensions": {}
+        },
+        "expected": {
+          "productId": 27068,
+          "name": "Bailey’s Dream",
+          "description": "Bailey’s, vodka, banuti de ciocolata*, sirop de alune prajite*",
+          "priceLei": 32,
+          "image": {
+            "src": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png",
+            "srcSet": "https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini.png 1254w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-300x300.png 300w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-1024x1024.png 1024w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-150x150.png 150w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-768x768.png 768w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-600x600.png 600w, https://turbolife.ro/wp-content/uploads/2026/12/Winter-Edition-Coffee-Martini-64x64.png 64w"
+          },
+          "categoryId": 372,
+          "categoryName": "Cocktails",
+          "nutrition": [
+            {
+              "name": "Grăsimi",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași saturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași mononesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași polinesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Glucide",
+              "value": "0 g"
+            },
+            {
+              "name": "Zaharuri",
+              "value": "0 g"
+            },
+            {
+              "name": "Polioli",
+              "value": "0 g"
+            },
+            {
+              "name": "Amidon",
+              "value": "0 g"
+            },
+            {
+              "name": "Fibre",
+              "value": "0 g"
+            },
+            {
+              "name": "Proteine",
+              "value": "0 g"
+            },
+            {
+              "name": "Sare",
+              "value": "0 g"
+            },
+            {
+              "name": "Salatrim",
+              "value": "0 g"
+            },
+            {
+              "name": "Alcool etilic",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi organici",
+              "value": "0 g"
+            },
+            {
+              "name": "Valoare energetică kcal",
+              "value": "0"
+            },
+            {
+              "name": "Valoare energetică kj",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      {
+        "name": "fixture 27041",
+        "input": {
+          "id": 27041,
+          "name": "Biscoff Milkshake (350 ml)",
+          "parent": 0,
+          "type": "simple",
+          "variation": "",
+          "permalink": "https://turbolife.ro/product/biscoff-milkshake-350-ml/",
+          "sku": "",
+          "short_description": "<p>inghetata de vanilie*, lapte*, biscuiti speculos*,sirop biscuiti speculos*,  frisca*</p>",
+          "description": "",
+          "on_sale": false,
+          "prices": {
+            "price": "2200",
+            "regular_price": "2200",
+            "sale_price": "2200",
+            "price_range": null,
+            "currency_code": "RON",
+            "currency_symbol": "lei",
+            "currency_minor_unit": 2,
+            "currency_decimal_separator": ",",
+            "currency_thousand_separator": ".",
+            "currency_prefix": "",
+            "currency_suffix": "lei"
+          },
+          "price_html": "<span class=\"woocommerce-Price-amount amount\">22,00<span class=\"woocommerce-Price-currencySymbol\">lei</span></span>",
+          "average_rating": "0",
+          "review_count": 0,
+          "images": [
+            {
+              "id": 23642,
+              "src": "https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30.png",
+              "thumbnail": "https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-300x300.png",
+              "srcset": "https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30.png 1254w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-300x300.png 300w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-1024x1024.png 1024w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-150x150.png 150w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-768x768.png 768w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-600x600.png 600w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-64x64.png 64w",
+              "sizes": "(max-width: 1254px) 100vw, 1254px",
+              "name": "ChatGPT Image 28 iun. 2026, 18_50_30",
+              "alt": ""
+            }
+          ],
+          "categories": [
+            {
+              "id": 361,
+              "name": "Smoothies &amp; Milkshakes",
+              "slug": "smoothie-superchargers",
+              "link": "https://turbolife.ro/product-category/smoothie-superchargers/"
+            }
+          ],
+          "tags": [],
+          "attributes": [
+            {
+              "id": 4,
+              "name": "Grăsimi",
+              "taxonomy": "pa_grasimi",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1604,
+                  "name": "5.7092 g",
+                  "slug": "5-7092-g"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "name": "Acizi grași saturați",
+              "taxonomy": "pa_acizi-grasi-saturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1605,
+                  "name": "5.1582 g",
+                  "slug": "5-1582-g"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "name": "Acizi grași mononesaturați",
+              "taxonomy": "pa_acizi-grasi-mononesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 382,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "name": "Acizi grași polinesaturați",
+              "taxonomy": "pa_acizi-grasi-polinesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 383,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "name": "Glucide",
+              "taxonomy": "pa_glucide",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1606,
+                  "name": "9.8566 g",
+                  "slug": "9-8566-g"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "name": "Zaharuri",
+              "taxonomy": "pa_zaharuri",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1607,
+                  "name": "8.1877 g",
+                  "slug": "8-1877-g"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "name": "Polioli",
+              "taxonomy": "pa_polioli",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 386,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 11,
+              "name": "Amidon",
+              "taxonomy": "pa_amidon",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 387,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "name": "Fibre",
+              "taxonomy": "pa_fibre",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 388,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "name": "Proteine",
+              "taxonomy": "pa_proteine",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1608,
+                  "name": "1.8646 g",
+                  "slug": "1-8646-g"
+                }
+              ]
+            },
+            {
+              "id": 14,
+              "name": "Sare",
+              "taxonomy": "pa_sare",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1609,
+                  "name": "0.0951 g",
+                  "slug": "0-0951-g"
+                }
+              ]
+            },
+            {
+              "id": 15,
+              "name": "Salatrim",
+              "taxonomy": "pa_salatrim",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 391,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "name": "Alcool etilic",
+              "taxonomy": "pa_alcool-etilic",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 392,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 17,
+              "name": "Acizi organici",
+              "taxonomy": "pa_acizi-organici",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 393,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 18,
+              "name": "Valoare energetică kcal",
+              "taxonomy": "pa_valoare-energetica-kcal",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1610,
+                  "name": "98.268",
+                  "slug": "98-268"
+                }
+              ]
+            },
+            {
+              "id": 19,
+              "name": "Valoare energetică kj",
+              "taxonomy": "pa_valoare-energetica-kj",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 1611,
+                  "name": "410.5025",
+                  "slug": "410-5025"
+                }
+              ]
+            }
+          ],
+          "variations": [],
+          "has_options": false,
+          "is_purchasable": true,
+          "is_in_stock": true,
+          "is_on_backorder": false,
+          "low_stock_remaining": null,
+          "sold_individually": false,
+          "add_to_cart": {
+            "text": "Adaugă în coș",
+            "description": "Adaugă &bdquo;Biscoff Milkshake (350 ml)&rdquo; în coșul tău",
+            "url": "?add-to-cart=27041",
+            "minimum": 1,
+            "maximum": 9999,
+            "multiple_of": 1
+          },
+          "extensions": {}
+        },
+        "expected": {
+          "productId": 27041,
+          "name": "Biscoff Milkshake (350 ml)",
+          "description": "inghetata de vanilie*, lapte*, biscuiti speculos*,sirop biscuiti speculos*, frisca*",
+          "priceLei": 22,
+          "image": {
+            "src": "https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-300x300.png",
+            "srcSet": "https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30.png 1254w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-300x300.png 300w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-1024x1024.png 1024w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-150x150.png 150w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-768x768.png 768w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-600x600.png 600w, https://turbolife.ro/wp-content/uploads/2026/04/ChatGPT-Image-28-iun.-2026-18_50_30-64x64.png 64w"
+          },
+          "categoryId": 361,
+          "categoryName": "Smoothies & Milkshakes",
+          "nutrition": [
+            {
+              "name": "Grăsimi",
+              "value": "5.7092 g"
+            },
+            {
+              "name": "Acizi grași saturați",
+              "value": "5.1582 g"
+            },
+            {
+              "name": "Acizi grași mononesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași polinesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Glucide",
+              "value": "9.8566 g"
+            },
+            {
+              "name": "Zaharuri",
+              "value": "8.1877 g"
+            },
+            {
+              "name": "Polioli",
+              "value": "0 g"
+            },
+            {
+              "name": "Amidon",
+              "value": "0 g"
+            },
+            {
+              "name": "Fibre",
+              "value": "0 g"
+            },
+            {
+              "name": "Proteine",
+              "value": "1.8646 g"
+            },
+            {
+              "name": "Sare",
+              "value": "0.0951 g"
+            },
+            {
+              "name": "Salatrim",
+              "value": "0 g"
+            },
+            {
+              "name": "Alcool etilic",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi organici",
+              "value": "0 g"
+            },
+            {
+              "name": "Valoare energetică kcal",
+              "value": "98.268"
+            },
+            {
+              "name": "Valoare energetică kj",
+              "value": "410.5025"
+            }
+          ]
+        }
+      },
+      {
+        "name": "fixture 23488",
+        "input": {
+          "id": 23488,
+          "name": "Purcari Nocturne &#8211; Rose (750 ml)",
+          "parent": 0,
+          "type": "simple",
+          "variation": "",
+          "permalink": "https://turbolife.ro/product/purcari-nocturne-rose-750-ml-2/",
+          "sku": "",
+          "short_description": "",
+          "description": "",
+          "on_sale": false,
+          "prices": {
+            "price": "12000",
+            "regular_price": "12000",
+            "sale_price": "12000",
+            "price_range": null,
+            "currency_code": "RON",
+            "currency_symbol": "lei",
+            "currency_minor_unit": 2,
+            "currency_decimal_separator": ",",
+            "currency_thousand_separator": ".",
+            "currency_prefix": "",
+            "currency_suffix": "lei"
+          },
+          "price_html": "<span class=\"woocommerce-Price-amount amount\">120,00<span class=\"woocommerce-Price-currencySymbol\">lei</span></span>",
+          "average_rating": "0",
+          "review_count": 0,
+          "images": [],
+          "categories": [
+            {
+              "id": 369,
+              "name": "Vin",
+              "slug": "vin-pahar-launch-control",
+              "link": "https://turbolife.ro/product-category/vin-pahar-launch-control/"
+            }
+          ],
+          "tags": [],
+          "attributes": [
+            {
+              "id": 4,
+              "name": "Grăsimi",
+              "taxonomy": "pa_grasimi",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 461,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "name": "Acizi grași saturați",
+              "taxonomy": "pa_acizi-grasi-saturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 397,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "name": "Acizi grași mononesaturați",
+              "taxonomy": "pa_acizi-grasi-mononesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 382,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "name": "Acizi grași polinesaturați",
+              "taxonomy": "pa_acizi-grasi-polinesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 383,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "name": "Glucide",
+              "taxonomy": "pa_glucide",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 633,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "name": "Zaharuri",
+              "taxonomy": "pa_zaharuri",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 634,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "name": "Polioli",
+              "taxonomy": "pa_polioli",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 386,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 11,
+              "name": "Amidon",
+              "taxonomy": "pa_amidon",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 387,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "name": "Fibre",
+              "taxonomy": "pa_fibre",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 388,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "name": "Proteine",
+              "taxonomy": "pa_proteine",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 635,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 14,
+              "name": "Sare",
+              "taxonomy": "pa_sare",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 465,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 15,
+              "name": "Salatrim",
+              "taxonomy": "pa_salatrim",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 391,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "name": "Alcool etilic",
+              "taxonomy": "pa_alcool-etilic",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 392,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 17,
+              "name": "Acizi organici",
+              "taxonomy": "pa_acizi-organici",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 393,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 18,
+              "name": "Valoare energetică kcal",
+              "taxonomy": "pa_valoare-energetica-kcal",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 636,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            },
+            {
+              "id": 19,
+              "name": "Valoare energetică kj",
+              "taxonomy": "pa_valoare-energetica-kj",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 637,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            }
+          ],
+          "variations": [],
+          "has_options": false,
+          "is_purchasable": true,
+          "is_in_stock": true,
+          "is_on_backorder": false,
+          "low_stock_remaining": null,
+          "sold_individually": false,
+          "add_to_cart": {
+            "text": "Adaugă în coș",
+            "description": "Adaugă &bdquo;Purcari Nocturne &#8211; Rose (750 ml)&rdquo; în coșul tău",
+            "url": "?add-to-cart=23488",
+            "minimum": 1,
+            "maximum": 9999,
+            "multiple_of": 1
+          },
+          "extensions": {}
+        },
+        "expected": {
+          "productId": 23488,
+          "name": "Purcari Nocturne – Rose (750 ml)",
+          "description": "",
+          "priceLei": 120,
+          "image": null,
+          "categoryId": 369,
+          "categoryName": "Vin",
+          "nutrition": [
+            {
+              "name": "Grăsimi",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași saturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași mononesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași polinesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Glucide",
+              "value": "0 g"
+            },
+            {
+              "name": "Zaharuri",
+              "value": "0 g"
+            },
+            {
+              "name": "Polioli",
+              "value": "0 g"
+            },
+            {
+              "name": "Amidon",
+              "value": "0 g"
+            },
+            {
+              "name": "Fibre",
+              "value": "0 g"
+            },
+            {
+              "name": "Proteine",
+              "value": "0 g"
+            },
+            {
+              "name": "Sare",
+              "value": "0 g"
+            },
+            {
+              "name": "Salatrim",
+              "value": "0 g"
+            },
+            {
+              "name": "Alcool etilic",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi organici",
+              "value": "0 g"
+            },
+            {
+              "name": "Valoare energetică kcal",
+              "value": "0"
+            },
+            {
+              "name": "Valoare energetică kj",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      {
+        "name": "fixture 15488",
+        "input": {
+          "id": 15488,
+          "name": "Matcha Tonic (200 ml)",
+          "parent": 0,
+          "type": "simple",
+          "variation": "",
+          "permalink": "https://turbolife.ro/product/matcha-tonic-200-ml/",
+          "sku": "",
+          "short_description": "",
+          "description": "<p>Pudra de matcha, apa tonica, gheata</p>",
+          "on_sale": false,
+          "prices": {
+            "price": "1800",
+            "regular_price": "1800",
+            "sale_price": "1800",
+            "price_range": null,
+            "currency_code": "RON",
+            "currency_symbol": "lei",
+            "currency_minor_unit": 2,
+            "currency_decimal_separator": ",",
+            "currency_thousand_separator": ".",
+            "currency_prefix": "",
+            "currency_suffix": "lei"
+          },
+          "price_html": "<span class=\"woocommerce-Price-amount amount\">18,00<span class=\"woocommerce-Price-currencySymbol\">lei</span></span>",
+          "average_rating": "0",
+          "review_count": 0,
+          "images": [],
+          "categories": [],
+          "tags": [],
+          "attributes": [
+            {
+              "id": 4,
+              "name": "Grăsimi",
+              "taxonomy": "pa_grasimi",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 461,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "name": "Acizi grași saturați",
+              "taxonomy": "pa_acizi-grasi-saturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 397,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "name": "Acizi grași mononesaturați",
+              "taxonomy": "pa_acizi-grasi-mononesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 382,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "name": "Acizi grași polinesaturați",
+              "taxonomy": "pa_acizi-grasi-polinesaturati",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 383,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "name": "Glucide",
+              "taxonomy": "pa_glucide",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 633,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "name": "Zaharuri",
+              "taxonomy": "pa_zaharuri",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 634,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "name": "Polioli",
+              "taxonomy": "pa_polioli",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 386,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 11,
+              "name": "Amidon",
+              "taxonomy": "pa_amidon",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 387,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "name": "Fibre",
+              "taxonomy": "pa_fibre",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 388,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "name": "Proteine",
+              "taxonomy": "pa_proteine",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 635,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 14,
+              "name": "Sare",
+              "taxonomy": "pa_sare",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 465,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 15,
+              "name": "Salatrim",
+              "taxonomy": "pa_salatrim",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 391,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "name": "Alcool etilic",
+              "taxonomy": "pa_alcool-etilic",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 392,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 17,
+              "name": "Acizi organici",
+              "taxonomy": "pa_acizi-organici",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 393,
+                  "name": "0 g",
+                  "slug": "0-g"
+                }
+              ]
+            },
+            {
+              "id": 18,
+              "name": "Valoare energetică kcal",
+              "taxonomy": "pa_valoare-energetica-kcal",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 636,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            },
+            {
+              "id": 19,
+              "name": "Valoare energetică kj",
+              "taxonomy": "pa_valoare-energetica-kj",
+              "has_variations": false,
+              "terms": [
+                {
+                  "id": 637,
+                  "name": "0",
+                  "slug": "0"
+                }
+              ]
+            }
+          ],
+          "variations": [],
+          "has_options": false,
+          "is_purchasable": true,
+          "is_in_stock": true,
+          "is_on_backorder": false,
+          "low_stock_remaining": null,
+          "sold_individually": false,
+          "add_to_cart": {
+            "text": "Adaugă în coș",
+            "description": "Adaugă &bdquo;Matcha Tonic (200 ml)&rdquo; în coșul tău",
+            "url": "?add-to-cart=15488",
+            "minimum": 1,
+            "maximum": 9999,
+            "multiple_of": 1
+          },
+          "extensions": {}
+        },
+        "expected": {
+          "productId": 15488,
+          "name": "Matcha Tonic (200 ml)",
+          "description": "",
+          "priceLei": 18,
+          "image": null,
+          "categoryId": 0,
+          "categoryName": "Other",
+          "nutrition": [
+            {
+              "name": "Grăsimi",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași saturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași mononesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi grași polinesaturați",
+              "value": "0 g"
+            },
+            {
+              "name": "Glucide",
+              "value": "0 g"
+            },
+            {
+              "name": "Zaharuri",
+              "value": "0 g"
+            },
+            {
+              "name": "Polioli",
+              "value": "0 g"
+            },
+            {
+              "name": "Amidon",
+              "value": "0 g"
+            },
+            {
+              "name": "Fibre",
+              "value": "0 g"
+            },
+            {
+              "name": "Proteine",
+              "value": "0 g"
+            },
+            {
+              "name": "Sare",
+              "value": "0 g"
+            },
+            {
+              "name": "Salatrim",
+              "value": "0 g"
+            },
+            {
+              "name": "Alcool etilic",
+              "value": "0 g"
+            },
+            {
+              "name": "Acizi organici",
+              "value": "0 g"
+            },
+            {
+              "name": "Valoare energetică kcal",
+              "value": "0"
+            },
+            {
+              "name": "Valoare energetică kj",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      {
+        "name": "non-numeric price",
+        "input": {
+          "id": 1,
+          "name": "X",
+          "prices": {
+            "price": "abc",
+            "currency_minor_unit": 2
+          }
+        },
+        "expected": null
+      },
+      {
+        "name": "no name",
+        "input": {
+          "id": 2,
+          "name": "",
+          "prices": {
+            "price": "100",
+            "currency_minor_unit": 2
+          }
+        },
+        "expected": null
+      },
+      {
+        "name": "http image rejected, minor unit default",
+        "input": {
+          "id": 3,
+          "name": "Y",
+          "prices": {
+            "price": "1550"
+          },
+          "images": [
+            {
+              "thumbnail": "http://x/a.png",
+              "srcset": ""
+            }
+          ]
+        },
+        "expected": {
+          "productId": 3,
+          "name": "Y",
+          "description": "",
+          "priceLei": 15.5,
+          "image": null,
+          "categoryId": 0,
+          "categoryName": "Other",
+          "nutrition": []
+        }
+      }
+    ],
+    "groupDrinks": [
+      {
+        "name": "ro collation, empty hidden, other last",
+        "input": {
+          "drinks": [
+            {
+              "productId": 1,
+              "name": "Pepsi",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 2,
+              "categoryName": "feed name",
+              "nutrition": []
+            },
+            {
+              "productId": 2,
+              "name": "Cola",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 2,
+              "categoryName": "feed name",
+              "nutrition": []
+            },
+            {
+              "productId": 3,
+              "name": "Mojito",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 1,
+              "categoryName": "feed name",
+              "nutrition": []
+            },
+            {
+              "productId": 4,
+              "name": "Matcha",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 0,
+              "categoryName": "feed name",
+              "nutrition": []
+            },
+            {
+              "productId": 5,
+              "name": "Stray",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 99,
+              "categoryName": "feed name",
+              "nutrition": []
+            },
+            {
+              "productId": 6,
+              "name": "Ursus",
+              "description": "",
+              "priceLei": 10,
+              "image": null,
+              "categoryId": 3,
+              "categoryName": "feed name",
+              "nutrition": []
+            }
+          ],
+          "categories": [
+            {
+              "id": 1,
+              "name": "Razz"
+            },
+            {
+              "id": 2,
+              "name": "Răcoritoare"
+            },
+            {
+              "id": 3,
+              "name": "Bere"
+            },
+            {
+              "id": 4,
+              "name": "Empty"
+            }
+          ]
+        },
+        "expected": [
+          {
+            "id": 3,
+            "name": "Bere",
+            "drinks": [
+              {
+                "productId": 6,
+                "name": "Ursus",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 3,
+                "categoryName": "feed name",
+                "nutrition": []
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "name": "Razz",
+            "drinks": [
+              {
+                "productId": 3,
+                "name": "Mojito",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 1,
+                "categoryName": "feed name",
+                "nutrition": []
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "Răcoritoare",
+            "drinks": [
+              {
+                "productId": 2,
+                "name": "Cola",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 2,
+                "categoryName": "feed name",
+                "nutrition": []
+              },
+              {
+                "productId": 1,
+                "name": "Pepsi",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 2,
+                "categoryName": "feed name",
+                "nutrition": []
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "name": "Other",
+            "drinks": [
+              {
+                "productId": 4,
+                "name": "Matcha",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 0,
+                "categoryName": "feed name",
+                "nutrition": []
+              },
+              {
+                "productId": 5,
+                "name": "Stray",
+                "description": "",
+                "priceLei": 10,
+                "image": null,
+                "categoryId": 99,
+                "categoryName": "feed name",
+                "nutrition": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
