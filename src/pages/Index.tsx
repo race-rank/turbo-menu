@@ -15,6 +15,7 @@ import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
 import { CallWaiterButton } from '@/components/CallWaiterButton';
+import { RatePromptDialog } from '@/components/RatePromptDialog';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
@@ -1298,6 +1299,7 @@ const Index = () => {
           onJump: () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
         }}
       />
+      {!saveMode && <RatePromptDialog />}
       <Dialog open={mixDialogId !== null} onOpenChange={(open) => { if (!open) setMixDialogId(null); }}>
         <DialogContent className="sm:max-w-md bg-turbo-card border-border">
           <DialogHeader>
