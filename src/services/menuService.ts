@@ -256,8 +256,8 @@ const reviveCommunityMixes = (items: unknown): CommunityMix[] =>
     approvedAt: safeConvertTimestamp(item?.approvedAt)
   })) as CommunityMix[];
 
-// Firestore rejects undefined. cleanObject() can't be reused here because it
-// flattens Date instances to {} - menu items carry real Dates.
+// Firestore rejects undefined. Kept separate from cleanObject(), which turns
+// undefined into null at the top level rather than dropping it.
 const stripUndefined = (value: any): any => {
   if (Array.isArray(value)) return value.map(stripUndefined);
   if (value instanceof Date) return value;

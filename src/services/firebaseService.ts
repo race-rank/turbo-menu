@@ -40,10 +40,23 @@ const COLLECTIONS = {
   SESSIONS: 'sessions'
 } as const;
 
+/**
+ * Drops undefined values, which Firestore rejects. Recurses only into plain
+ * objects and arrays: anything else - a serverTimestamp() sentinel, a
+ * Timestamp, a Date - is passed through as is. Recursing into those used to
+ * copy their fields into a plain map, so every menu document was stored with
+ * createdAt: { _methodName: 'serverTimestamp' } instead of a time.
+ */
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (value === null || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
 export const cleanObject = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
   if (Array.isArray(obj)) return obj.map(cleanObject);
-  if (typeof obj === 'object') {
+  if (isPlainObject(obj)) {
     const cleaned: any = {};
     for (const [key, value] of Object.entries(obj)) {
       if (value !== undefined) {
@@ -55,16 +68,27 @@ export const cleanObject = (obj: any): any => {
   return obj;
 };
 
+/**
+ * Always a valid Date. Anything unreadable - including the flattened
+ * { _methodName: 'serverTimestamp' } maps older menu writes left behind -
+ * falls back to now, the same as a missing value. An Invalid Date must never
+ * escape: Firestore throws "RangeError: Invalid time value" when asked to
+ * write one, which is what stopped the menu snapshot from publishing.
+ */
 export const safeConvertTimestamp = (timestamp: any): Date => {
+  const valid = (date: Date) => (Number.isNaN(date.getTime()) ? new Date() : date);
   if (!timestamp) return new Date();
-  if (timestamp instanceof Date) return timestamp;
+  if (timestamp instanceof Date) return valid(timestamp);
   if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-    return timestamp.toDate();
+    return valid(timestamp.toDate());
   }
-  if (timestamp.seconds) {
-    return new Date(timestamp.seconds * 1000);
+  if (typeof timestamp.seconds === 'number') {
+    return valid(new Date(timestamp.seconds * 1000));
   }
-  return new Date(timestamp);
+  if (typeof timestamp === 'string' || typeof timestamp === 'number') {
+    return valid(new Date(timestamp));
+  }
+  return new Date();
 };
 
 export const createOrderRecord = async (orderData: Omit<DatabaseOrder, 'orderId' | 'createdAt' | 'updatedAt' | 'timestamp'>) => {
