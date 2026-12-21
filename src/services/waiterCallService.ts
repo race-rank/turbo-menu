@@ -1,5 +1,5 @@
 import {
-  collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc,
+  collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, setDoc,
   type FirestoreError, type Unsubscribe,
 } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
@@ -10,6 +10,10 @@ const callRef = (tableId: string) => doc(firestore, 'waiterCalls', tableId);
 
 export const callWaiter = (tableId: string, uid: string): Promise<void> =>
   setDoc(callRef(tableId), { tableId, uid, createdAt: serverTimestamp() });
+
+/** One read: does the table have an open call right now? */
+export const isTableCallOpen = async (tableId: string): Promise<boolean> =>
+  (await getDoc(callRef(tableId))).exists();
 
 /** Fires with true while the table has an open call. */
 export const watchTableCall = (

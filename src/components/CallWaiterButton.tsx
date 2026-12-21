@@ -6,7 +6,16 @@ import { useTable } from '@/contexts/TableContext';
 import { toast } from '@/hooks/use-toast';
 import { waiterTableKey } from '@/services/waiterCalls';
 import { TURBO_TABLE_STORAGE_KEY } from '@/services/tableValidation';
-import { callWaiter, watchTableCall } from '@/services/waiterCallService';
+import { callWaiter, isTableCallOpen, watchTableCall } from '@/services/waiterCallService';
+
+/**
+ * Two phones at one table can tap at once: the second create is refused by
+ * the rules because the call already exists. That is success, not an error.
+ */
+const alreadyCalled = async (error: unknown, tableId: string) => {
+  if ((error as { code?: unknown } | null)?.code !== 'permission-denied') return false;
+  try { return await isTableCallOpen(tableId); } catch { return false; }
+};
 
 const readTable = () => {
   try { return waiterTableKey(localStorage.getItem(TURBO_TABLE_STORAGE_KEY)); } catch { return null; }
@@ -37,6 +46,7 @@ export const CallWaiterButton: React.FC = () => {
       await callWaiter(tableId, user.uid);
       setOpen(true);
     } catch (error) {
+      if (await alreadyCalled(error, tableId)) { setOpen(true); return; }
       console.error('Call waiter failed:', error);
       toast({ title: 'Could not call the waiter. Please try again.', variant: 'destructive' });
     } finally {
