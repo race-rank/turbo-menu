@@ -17,7 +17,7 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 const build: BuildState = {
-  hookahName: 'Darkblend', tobaccoLabel: 'Darkblend · Medium',
+  hookahName: 'Darkblend', tobaccoLabel: 'Darkblend · Standard',
   flavors: [{ id: 'mint', name: 'Mint' }], flavorMax: 3, complete: true, onAdd: () => {},
 };
 
@@ -86,6 +86,15 @@ describe('cart bar bump', () => {
     </MemoryRouter>,
   );
   const bumping = () => screen.getByTestId('cart-bar').getAttribute('data-bump');
+
+  it('never wraps the count or the total (large text on narrow phones)', () => {
+    renderBar();
+    act(() => add());
+    act(() => add());
+    expect(screen.getByText('2 items').className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(screen.getByText('20 Lei').className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(screen.getByRole('button', { name: 'View Cart' }).className).toMatch(/\bwhitespace-nowrap\b/);
+  });
 
   it('says "1 item", bumps when the count goes up, and clears after the pulse', () => {
     vi.useFakeTimers();

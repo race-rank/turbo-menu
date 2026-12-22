@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { getRecentOrdersForUser, type OrderDetails } from '@/services/orderService';
 import { rateOrder } from '@/services/ratingsService';
+import { comboLabelEn } from '@/services/flavorNames';
 import { ratedItemOf } from '@/services/drinkCart';
 import { pickRatePromptOrder, readPrompted, rememberPrompted, writePrompted } from '@/services/ratePrompt';
 
@@ -77,7 +78,7 @@ export const RatePromptDialog: React.FC = () => {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) setOrder(null); }}>
       <DialogContent className="bg-turbo-card" aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>{`How was your ${label}?`}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{`How was your ${comboLabelEn(label)}?`}</DialogTitle></DialogHeader>
         <div className="flex flex-col items-center gap-4 py-2">
           <StarRating value={0} onChange={(score) => { void handleRate(score); }} />
           <Button variant="ghost" onClick={() => setOrder(null)}>Not now</Button>

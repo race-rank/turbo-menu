@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { formatItemName } from '@/services/orderItemLine';
+import { comboLabelEn } from '@/services/flavorNames';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -126,7 +127,8 @@ const MyOrders: React.FC = () => {
                     <p className="mb-1 text-xs uppercase text-turbo-muted">
                       {(scores[order.orderId] ?? order.rating) ? 'Your rating' : 'Rate this'}
                     </p>
-                    <p className="mb-2 text-sm">{ratedLabel(order)}</p>
+                    {/* Shown in English; the rating is still filed under the stored label. */}
+                    <p className="mb-2 text-sm">{comboLabelEn(ratedLabel(order))}</p>
                     <StarRating
                       size="sm"
                       value={scores[order.orderId] ?? order.rating ?? 0}

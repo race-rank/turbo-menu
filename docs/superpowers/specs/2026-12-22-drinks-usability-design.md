@@ -1,6 +1,6 @@
 # Drinks page usability: design
 
-Date: 2026-12-22. Status: approved in chat; written for review.
+Date: 2026-12-22. Status: approved in chat; written for review. Category navigation revised 2026-12-22 (tiles + sticky picker instead of chips).
 
 ## Why
 
@@ -108,12 +108,25 @@ Target: about 7 rows per 844 px screen.
 
 From 640 px wide upward the list becomes 2 columns, and from 1024 px 3 columns.
 
-### Category bar
-- A scroll-spy built on `IntersectionObserver` sets the active section.
-- The active chip is filled (amber background, dark text) and has `aria-current="true"`. It scrolls itself into view in the chip row.
-- Hover styling applies only under `@media (hover: hover)`, so touch devices don't keep a tap highlight.
-- A leading **☰** button opens a sheet listing all categories with their item counts. Tapping one jumps to it.
-- A leading **🔍** button turns the bar into a search field.
+### Category navigation (replaces the chip row)
+The horizontal chip row is removed. The user judged that customers won't discover horizontal scrolling (2026-12-22). In its place:
+
+**Category tiles at the top of the page.**
+- Every category is a tile in a 2-column grid: 12 categories plus "Other" when it is non-empty. From 640 px wide the grid has 3 columns, and from 1024 px it has 4.
+- Each tile shows the photo of the category's first drink that has one, behind a dark gradient. Over the photo sit the category label and its item count, e.g. "Cocktails · 18". With no photo, a tile shows the glass icon.
+- Tiles are at least 88 px tall, so a 390 px phone shows all 12 tiles in about 2 screen heights.
+- Tapping a tile scrolls smoothly to that section, with an offset for the sticky bar. Smooth scrolling is skipped under reduced motion.
+- The search field sits above the tiles and is always visible there, not hidden behind an icon.
+
+**Sticky category picker.**
+- A bar appears once the tiles have scrolled out of view. An `IntersectionObserver` on the tile grid controls this.
+- The bar holds:
+  - a button with the current section's name and ▾, e.g. "Cocktails ▾". It is at least 44 px tall and has `aria-haspopup="dialog"`.
+  - a 44 px 🔍 button. It scrolls back to the top and focuses the search field.
+- A scroll-spy built on `IntersectionObserver` sets the current section.
+- Tapping the picker opens a bottom sheet (the vaul `Drawer`) with one row per category: label, count, and a ✓ with `aria-current="true"` on the current one. A first row, "All categories ↑", goes back to the tiles.
+- Tapping a row closes the sheet and jumps to that section.
+- Hover styling applies only under `@media (hover: hover)`.
 
 ### Search
 - The field opens focused with the keyboard up. A 44 px ✕ closes it and clears the query.
@@ -143,7 +156,7 @@ From 640 px wide upward the list becomes 2 columns, and from 1024 px 3 columns.
   4. Write `menu/popularDrinks = { productIds: [...top 8], updatedAt }`.
 - **Rules:** none needed. `menu/*` is already publicly readable and admin-writable, so there is no rules deploy.
 - **Customer side:** `usePopularDrinks()` reads the document once.
-  - The drinks page shows a horizontal "Popular" row of compact tiles above the first category, but only when at least 5 of the ids are still in the live menu.
+  - When at least 5 of the ids are still in the live menu, the drinks page shows a "Popular" section of normal rows above the first category. It also adds a "Popular" tile as the first category tile and a "Popular" row in the picker sheet. There is no horizontal row, for the same reason the chips were removed.
   - Those drinks get a small "Popular" tag wherever they appear.
   - Ids no longer in the feed are ignored.
 - **Cold start:** the row stays hidden until there is enough data. The page works without it.
@@ -163,7 +176,7 @@ From 640 px wide upward the list becomes 2 columns, and from 1024 px 3 columns.
 - Tags show as small pills on rows and in the details sheet.
 
 ### English labels
-- `categoryLabel(name)` covers chips, section headings, the categories sheet and search labels:
+- `categoryLabel(name)` covers the category tiles, the sticky picker, section headings, the categories sheet and search labels:
 
   | Romanian | English |
   |---|---|
@@ -206,7 +219,7 @@ From 640 px wide upward the list becomes 2 columns, and from 1024 px 3 columns.
   - The search flow.
   - The sheet closes on history back.
   - The Popular row is hidden below the threshold and shown above it.
-- **Browser e2e:** `scratchpad/drinks-harness/pw/e2e.mjs` is extended for search, active chip, back gesture, return after order and 44 px targets. It runs at phone and desktop sizes with Christmas on and off.
+- **Browser e2e:** `scratchpad/drinks-harness/pw/e2e.mjs` is extended for search, the tiles, the sticky picker and its current section, back gesture, return after order and 44 px targets. It runs at phone and desktop sizes with Christmas on and off.
 - **Persona re-runs:** the same four persona briefs after each PR. Compare against the table above. Target: Andrei under 45 s and Mihai without help.
 
 ## Out of scope

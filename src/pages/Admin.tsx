@@ -25,6 +25,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAdminSession } from '@/contexts/AdminSessionContext';
 import { diffNewOrders } from '@/services/adminSession';
 import { formatLei } from '@/services/drinkCart';
+import { firestore } from '@/lib/firebase';
+import { refreshPopularDrinksIfStale } from '@/services/popularDrinksService';
 
 // Order ids already announced in this tab. Module scope, not a ref, so it
 // outlives the component: after a dead session the guard unmounts this page,
@@ -33,7 +35,7 @@ import { formatLei } from '@/services/drinkCart';
 // staff missed. Kept here they ring once when the feed comes back, while the
 // orders already on screen stay quiet.
 let knownOrderIds: Set<string> | null = null;
-// The same for waiter calls, for the same reason.
+// The same for shisha master calls (collection waiterCalls), for the same reason.
 const seenWaiterCalls: { current: Set<string> | null } = { current: null };
 
 const Admin = () => {
@@ -47,6 +49,10 @@ const Admin = () => {
   const { user, isAdmin } = useAuth();
   const { reportError, retryToken } = useAdminSession();
   const uid = user?.uid;
+  // Once per visit, after the orders feed first loads: recount the drinks
+  // page's Popular section if it is over a day old (customers cannot read
+  // orders, so this page does it).
+  const popularChecked = useRef(false);
 
   const ensureAudioCtx = () => {
     if (!audioCtxRef.current) {
@@ -186,6 +192,10 @@ const Admin = () => {
       }
       setOrders(newOrders);
       setIsLoading(false);
+      if (!popularChecked.current) {
+        popularChecked.current = true;
+        refreshPopularDrinksIfStale(firestore).catch((err) => console.warn('Popular drinks refresh failed:', err));
+      }
     }, (error) => {
       console.error('Orders listener failed:', error);
       setIsLoading(false);

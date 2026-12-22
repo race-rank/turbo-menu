@@ -40,7 +40,7 @@ export const CommunityMixes: React.FC<Props> = ({ mixes, menu, onAdd, actionLabe
                   {resolution.status === 'ok' ? (
                     <>
                       <span className="text-lg font-bold text-amber-400">{`${resolution.item.price} Lei`}</span>
-                      <Button className="bg-amber-600 hover:bg-amber-700 text-white" onClick={() => onAdd(favorite)}>
+                      <Button className="h-11 px-5 bg-amber-700 hover:bg-amber-800 text-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background" onClick={() => onAdd(favorite)}>
                         {actionLabel}
                       </Button>
                     </>

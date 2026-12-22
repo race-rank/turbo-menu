@@ -122,3 +122,41 @@ it('Clear cart asks first and only clears on confirm', async () => {
   await new Promise((r) => setTimeout(r, 20));
   expect(document.activeElement).toBe(start);
 });
+
+it('shows each line total once there is more than one', () => {
+  renderCart();
+  expect(screen.queryByText(/×/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'One more Negroni' }));
+  expect(screen.getByText('2 × 35 Lei = 70 Lei')).toBeTruthy();
+});
+
+it('shows the tobacco and its strength label on a custom hookah line', () => {
+  function SeedCustom() {
+    const { addItem } = useCart();
+    useEffect(() => {
+      addItem({
+        id: 'custom-1', comboId: 'custom:1', type: 'custom', name: 'Custom Mix', price: 85, image: '', table: '/table-5',
+        hookah: 'Virginia', tobaccoType: 'virginia', tobaccoStrength: 3, strengthLabel: 'Strong', flavors: ['Menta'],
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return null;
+  }
+  render(
+    <CartProvider>
+      <SeedCustom />
+      <MemoryRouter initialEntries={['/cart']}>
+        <Routes><Route path="/cart" element={<Cart />} /></Routes>
+      </MemoryRouter>
+    </CartProvider>,
+  );
+  // The hookah is named after its tobacco: one line, not "Hookah: Virginia / Tobacco: Virginia".
+  expect(screen.getByText('Virginia · Strong')).toBeTruthy();
+  expect(screen.queryByText(/^Hookah:/)).toBeNull();
+});
+
+it('pads the page end by the bottom bar plus the live order card, so Submit is never covered', () => {
+  const { container } = renderCart();
+  const cls = (container.firstElementChild as HTMLElement).className;
+  expect(cls).toContain('var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)');
+});

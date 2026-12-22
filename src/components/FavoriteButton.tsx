@@ -25,7 +25,7 @@ export const FavoriteButton: React.FC<FavoriteButtonProps> = ({
       event.stopPropagation();
       onToggle();
     }}
-    className="rounded-full bg-black/40 p-2 backdrop-blur disabled:opacity-50"
+    className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
   >
     <Heart
       className={cn('h-5 w-5 transition-colors', isFavorite ? 'fill-red-500 text-red-500' : 'text-white')}

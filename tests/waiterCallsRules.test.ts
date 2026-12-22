@@ -20,8 +20,10 @@ beforeEach(async () => { await env.clearFirestore(); });
 const alice = () => env.authenticatedContext('alice').firestore();
 const staff = () => env.authenticatedContext('staff', { admin: true }).firestore();
 const call = (tableId: string, uid = 'alice') => ({ tableId, uid, createdAt: serverTimestamp() });
-const seed = (tableId: string) => env.withSecurityRulesDisabled((ctx) =>
-  setDoc(doc(ctx.firestore(), 'waiterCalls', tableId), { tableId, uid: 'bob', createdAt: new Date() }));
+const seed = (tableId: string, { uid = 'bob', minutesAgo = 0 } = {}) => env.withSecurityRulesDisabled((ctx) =>
+  setDoc(doc(ctx.firestore(), 'waiterCalls', tableId), {
+    tableId, uid, createdAt: new Date(Date.now() - minutesAgo * 60_000),
+  }));
 
 describe('waiterCalls', () => {
   test('a signed-in customer (guest or account) can call for a real table or the bar', async () => {
@@ -48,11 +50,30 @@ describe('waiterCalls', () => {
     await assertSucceeds(getDoc(doc(alice(), 'waiterCalls/table-4')));
     await assertFails(getDocs(collection(alice(), 'waiterCalls')));
   });
-  test('only staff list and delete; nobody updates', async () => {
+  test('only staff list; nobody updates; staff can delete any call', async () => {
     await seed('table-4');
     await assertSucceeds(getDocs(collection(staff(), 'waiterCalls')));
-    await assertFails(deleteDoc(doc(alice(), 'waiterCalls/table-4')));
     await assertFails(updateDoc(doc(staff(), 'waiterCalls/table-4'), { uid: 'x' }));
+    await assertFails(updateDoc(doc(alice(), 'waiterCalls/table-4'), { uid: 'alice' }));
     await assertSucceeds(deleteDoc(doc(staff(), 'waiterCalls/table-4')));
+  });
+  test('the customer who called can cancel their own call', async () => {
+    await seed('table-4', { uid: 'alice' });
+    await assertSucceeds(deleteDoc(doc(alice(), 'waiterCalls/table-4')));
+  });
+  test('someone else cannot delete a fresh call', async () => {
+    await seed('table-4', { uid: 'bob' });
+    await assertFails(deleteDoc(doc(alice(), 'waiterCalls/table-4')));
+    await seed('table-5', { uid: 'bob', minutesAgo: 19 });
+    await assertFails(deleteDoc(doc(alice(), 'waiterCalls/table-5')));
+  });
+  test('any signed-in customer can clear a call older than 20 minutes, then call again', async () => {
+    await seed('table-4', { uid: 'bob', minutesAgo: 21 });
+    await assertSucceeds(deleteDoc(doc(alice(), 'waiterCalls/table-4')));
+    await assertSucceeds(setDoc(doc(alice(), 'waiterCalls/table-4'), call('table-4')));
+  });
+  test('signed-out visitors cannot delete, even a stale call', async () => {
+    await seed('table-4', { uid: 'bob', minutesAgo: 60 });
+    await assertFails(deleteDoc(doc(env.unauthenticatedContext().firestore(), 'waiterCalls/table-4')));
   });
 });

@@ -465,10 +465,15 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
-    // Call waiter. One document per table, so a second tap on an open call is
-    // an update and refused: nothing to rate-limit. Guests can call (they are
-    // signed in anonymously). Customers may read one document - their own
-    // table's - but only staff may list them all.
+    // Call the shisha master (the collection keeps its old name). One document
+    // per table, so a second tap on an open call is an update and refused:
+    // nothing to rate-limit. Guests can call (they are signed in anonymously).
+    // Customers may read one document - their own table's - but only staff
+    // may list them all.
+    //
+    // Delete: staff clear calls; the caller can cancel their own; and a call
+    // older than 20 minutes is finished, so anyone signed in may clear it and
+    // call again (the client's CALL_TTL_MS matches).
     match /waiterCalls/{tableId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
@@ -478,7 +483,9 @@ service cloud.firestore {
         && request.resource.data.tableId == tableId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid)
+        || (isSignedIn() && request.time > resource.data.createdAt + duration.value(20, 'm'));
       allow update: if false;
     }
 

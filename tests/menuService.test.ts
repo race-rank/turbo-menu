@@ -11,6 +11,13 @@ const state = vi.hoisted(() => ({
   written: undefined as Record<string, unknown> | undefined,
 }));
 
+// The optional PR C fields an admin types in: they must reach the snapshot.
+const COLLECTION_DOCS = vi.hoisted((): Record<string, Record<string, unknown>[]> => ({
+  flavors: [{ id: 'f1', name: 'Soc', nameEn: 'Elder blossom', compatibleTobaccoTypes: ['virginia'], isActive: true }],
+  recommendedMixes: [{ id: 'r1', name: 'Berry Blast', contents: 'Blueberry, raspberry, mint', isActive: true }],
+  tobaccoTypes: [{ id: 't1', name: 'Virginia', type: 'virginia', description: 'Our mildest leaf.', isActive: true }],
+}));
+
 vi.mock('@/lib/firebase', () => ({ firestore: {} }));
 vi.mock('firebase/firestore', () => {
   const ref = (...path: string[]) => ({ path: path.slice(1) });
@@ -18,7 +25,7 @@ vi.mock('firebase/firestore', () => {
     if (state.failing.has(name)) return Promise.reject(new Error(`${name} unavailable`));
     const docs = name === 'communityMixes'
       ? [{ id: 'm1', data: () => ({ name: 'Lemon Storm', creatorName: 'Alice', flavorIds: ['mint:virginia'] }) }]
-      : [];
+      : (COLLECTION_DOCS[name] ?? []).map((d) => ({ id: d.id as string, data: () => d }));
     return Promise.resolve({ docs });
   };
   return {
@@ -50,6 +57,14 @@ describe('publishMenuSnapshot', () => {
     await publishMenuSnapshot();
     expect(state.written?.communityMixes).toHaveLength(1);
     expect(state.written?.hookahOfTheDay).toEqual({ hookahId: 'h1', promoText: undefined });
+  });
+
+  test('carries the English flavour name, the mix contents and the tobacco description', async () => {
+    await publishMenuSnapshot();
+    const written = state.written as Record<string, Array<Record<string, unknown>>>;
+    expect(written.flavors[0]).toMatchObject({ name: 'Soc', nameEn: 'Elder blossom' });
+    expect(written.recommendedMixes[0]).toMatchObject({ contents: 'Blueberry, raspberry, mint' });
+    expect(written.tobaccoTypes[0]).toMatchObject({ description: 'Our mildest leaf.' });
   });
 
   test('a failed community-mixes read fails the publish instead of wiping them', async () => {

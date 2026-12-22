@@ -13,11 +13,14 @@ import { shareWhatImSmoking } from '@/services/nowSmokingService';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { OrderPlacedOverlay } from '@/components/OrderPlacedOverlay';
 import { formatLei } from '@/services/drinkCart';
+import { lineTotal } from '@/services/orderItemLine';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { menuHome } from '@/services/menuNav';
+import { hookahLines } from '@/services/hookahBuild';
+import { flavorLineEn } from '@/services/flavorNames';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -143,7 +146,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-turbo-dark text-turbo-text pb-24">
+    <div className="min-h-screen bg-turbo-dark text-turbo-text pb-[max(6rem,calc(var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)_+_1rem))]">
       <header className="flex items-center justify-between p-4 border-b border-border">
         <Button variant="ghost" size="icon" aria-label="Back to menu" className="text-turbo-text h-11 w-11" onClick={navigateBack}>
           <ArrowLeft className="h-6 w-6" />
@@ -223,8 +226,8 @@ const Cart = () => {
                         <h3 className="font-semibold text-turbo-text break-words">{item.name}</h3>
                         {item.type === 'custom' && (
                           <div className="text-sm text-turbo-muted mt-1">
-                            <p>{`Hookah: ${item.hookah}`}</p>
-                            <p>{`Flavors: ${item.flavors?.join(', ')}`}</p>
+                            {hookahLines(item).map((line) => <p key={line}>{line}</p>)}
+                            <p>{`Flavours: ${(item.flavors ?? []).map(flavorLineEn).join(', ')}`}</p>
                             {(item.hasLED || item.hasColoredWater || item.hasAlcohol || item.hasFruits) && (
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {item.hasLED && (
@@ -244,6 +247,9 @@ const Cart = () => {
                           </div>
                         )}
                         <p className="text-amber-400 font-bold mt-2">{formatLei(item.price)}</p>
+                        {item.quantity > 1 && (
+                          <p className="text-sm text-turbo-muted">{`${item.quantity} × ${formatLei(item.price)} = ${formatLei(lineTotal(item))}`}</p>
+                        )}
                       </div>
                       <div className="ml-auto flex items-center gap-2">
                         <Button variant="outline" size="icon" className="h-11 w-11" aria-label={`One less ${item.name}`}

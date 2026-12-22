@@ -1,11 +1,31 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { SantaFlyover } from '@/components/christmas/SantaFlyover';
 
+const MORE_TEXT = `Discover carefully crafted signature blends or create your own unique mix through our menu.
+
+Every session reflects your taste.
+Every flavour tells your story.
+
+Your blend.
+Your moment.
+Your Turbo experience.`;
+
+/**
+ * A short card (~200 px): the title, one line and the background image. It used
+ * to fill 1.5 screens before the builder; the rest of the text is one tap away.
+ */
 export const WelcomeHeader: React.FC = () => {
   const { christmas } = useSeasonalTheme();
+  const [open, setOpen] = useState(false);
+  const moreId = useId();
   return (
-    <div className="relative py-16 text-center overflow-hidden rounded-lg">
+    <div
+      // At Christmas, Santa flies across the top 60 px; the text starts below
+      // that lane so the sleigh never crosses "Merry Christmas".
+      className={`relative flex min-h-[200px] flex-col justify-center pb-6 text-center overflow-hidden rounded-lg ${christmas ? 'pt-16' : 'pt-6'}`}
+    >
       {/* Background image. An <img> rather than a CSS background so the preload
           in index.html applies and the browser can pick a size per viewport. */}
       <img
@@ -31,25 +51,28 @@ export const WelcomeHeader: React.FC = () => {
       {/* Content */}
       <div className="relative z-10 px-4">
         {christmas && (
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.3em] text-[hsl(var(--xmas-gold))] drop-shadow-md">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.3em] text-[hsl(var(--xmas-gold))] drop-shadow-md">
             Merry Christmas
           </p>
         )}
-        <h1 className="text-4xl font-bold text-white mb-4 drop-shadow-lg tracking-wider">WELCOME TO TURBO</h1>
-        <p className="text-white/90 text-base md:text-lg drop-shadow-md leading-relaxed whitespace-pre-line">
-{`Where premium hookah meets creativity.
-
-Discover carefully crafted signature blends or create your own unique mix through our menu.
-
-Every session reflects your taste.
-Every flavour tells your story.
-
-Your blend.
-Your moment.
-Your Turbo experience.`}
-        </p>
+        <h1 className="text-3xl font-bold uppercase text-white mb-2 drop-shadow-lg tracking-wider">Welcome to Turbo</h1>
+        <p className="text-white/90 text-base drop-shadow-md">Where premium hookah meets creativity.</p>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={moreId}
+          onClick={() => setOpen((v) => !v)}
+          className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-medium text-white underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          More about Turbo
+          <ChevronDown className={`h-4 w-4 motion-safe:transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        {open && (
+          <p id={moreId} className="mt-2 text-white/90 text-base drop-shadow-md leading-relaxed whitespace-pre-line">
+            {MORE_TEXT}
+          </p>
+        )}
       </div>
     </div>
   );
 };
-

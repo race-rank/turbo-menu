@@ -43,14 +43,17 @@ export const WaiterCallsPanel: React.FC<WaiterCallsPanelProps> = ({ onNewCall, o
     seen.current = keys;
     setCalls(next);
   }, (error) => {
-    console.error('Waiter calls subscription failed:', error);
+    console.error('Shisha master calls subscription failed:', error);
     onErrorRef.current(error);
   }), [retryToken, seen]);
 
   if (calls.length === 0) return null;
 
   return (
-    <div className="space-y-2 p-4">
+    <section aria-labelledby="shisha-master-calls" className="space-y-2 p-4">
+      <h2 id="shisha-master-calls" className="text-sm font-semibold uppercase tracking-wide text-amber-400">
+        Shisha master calls
+      </h2>
       {calls.map((call) => (
         <Card key={call.tableId} className="border-amber-400 bg-turbo-card text-turbo-text">
           <CardContent className="flex items-center gap-3 p-4">
@@ -60,12 +63,12 @@ export const WaiterCallsPanel: React.FC<WaiterCallsPanelProps> = ({ onNewCall, o
               <p className="text-xs text-turbo-muted">{minutesAgo(call.createdAt)}</p>
             </div>
             <Button size="sm" onClick={() => dismissCall(call.tableId).catch((error) =>
-              console.error('Dismiss waiter call failed:', error))}>
+              console.error('Dismiss shisha master call failed:', error))}>
               Done
             </Button>
           </CardContent>
         </Card>
       ))}
-    </div>
+    </section>
   );
 };
