@@ -10,6 +10,11 @@ import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { DrinkRow } from '@/components/drinks/DrinkRow';
 import { DrinkDetailsSheet } from '@/components/drinks/DrinkDetailsSheet';
+import { CategoryTiles } from '@/components/drinks/CategoryTiles';
+import { CategoryPickerBar, CategorySheet } from '@/components/drinks/CategoryPicker';
+import { useCategoryScrollSpy, useOnScreen, stickyHeaderHeight } from '@/hooks/useCategoryScrollSpy';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { categoryLabel } from '@/services/categoryLabel';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { useDrinksMenu } from '@/hooks/useDrinksMenu';
@@ -20,6 +25,8 @@ import type { Drink } from '@/services/drinksFeed';
 import { rememberMenu, pluralItems } from '@/services/menuNav';
 
 const sectionId = (categoryId: number) => `drinks-cat-${categoryId}`;
+/** The picker bar's height (44 px button + padding), for the scroll-spy band. */
+const PICKER_BAR_PX = 64;
 
 const DrinkSkeletons = () => (
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -117,11 +124,42 @@ const Drinks = () => {
     updateQuantity(drinkComboId(drink.productId), quantityOf(drink) - 1);
   };
 
-  const jumpTo = (categoryId: number) => {
-    document.getElementById(sectionId(categoryId))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const categories = menu?.categories ?? [];
+  const ready = status === 'ready' && categories.length > 0;
+
+  const reducedMotion = usePrefersReducedMotion();
+  const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+
+  // The picker bar shows once the tiles have scrolled away under the header.
+  const tilesRef = useRef<HTMLElement>(null);
+  const tilesOnScreen = useOnScreen(tilesRef, ready);
+  const showPicker = ready && !tilesOnScreen;
+
+  const spiedId = useCategoryScrollSpy(
+    categories.map((c) => sectionId(c.id)),
+    ready ? stickyHeaderHeight() + PICKER_BAR_PX : 0,
+    ready,
+  );
+  const [jumpedId, setJumpedId] = useState<number | null>(null);
+  // A jump wins until the scroll-spy reports where the page actually is.
+  useEffect(() => { setJumpedId(null); }, [spiedId]);
+  const currentCategory =
+    categories.find((c) => c.id === jumpedId)
+    ?? categories.find((c) => sectionId(c.id) === spiedId)
+    ?? categories[0];
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const jumpTo = (categoryId: number) => {
+    setJumpedId(categoryId);
+    document.getElementById(sectionId(categoryId))?.scrollIntoView({ behavior, block: 'start' });
+  };
+  const toTop = () => window.scrollTo({ top: 0, behavior });
+  // Let the sheet start closing (and the scroll lock lift) before moving the page.
+  const afterSheetCloses = (fn: () => void) => {
+    setPickerOpen(false);
+    window.requestAnimationFrame(() => fn());
+  };
 
   return (
     <div className="min-h-screen pb-24">
@@ -142,30 +180,17 @@ const Drinks = () => {
           </Button>
         </header>
       </StickyHeader>
-      {status === 'ready' && categories.length > 0 && (
-        // Sticks right under the header: StickyHeader publishes its height as
-        // --sticky-header-h. The extra top padding at Christmas clears the
-        // garland hanging below it.
-        <nav
-          aria-label="Drink categories"
-          className={`sticky top-[var(--sticky-header-h,105px)] z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 border-b border-border ${christmas ? 'pt-4' : 'pt-2'} pb-2 mt-4`}
-        >
-          <div className="container mx-auto px-4 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                className="shrink-0 rounded-full border border-border bg-turbo-card px-4 min-h-11 inline-flex items-center text-sm font-medium text-turbo-text hover:border-primary hover:text-primary transition-colors"
-                onClick={() => jumpTo(category.id)}
-              >
-                {category.name}
-              </button>
-            ))}
-          </div>
-        </nav>
+      {showPicker && currentCategory && (
+        <CategoryPickerBar
+          current={currentCategory}
+          christmas={christmas}
+          onOpen={() => setPickerOpen(true)}
+          onSearch={toTop}
+        />
       )}
       <main className="container mx-auto px-4 py-6">
-        <div className="container mx-auto px-4 py-2 space-y-10">
+        <div className="py-2 space-y-10">
+          {ready && <CategoryTiles ref={tilesRef} categories={categories} onPick={jumpTo} />}
           {status === 'loading' && (
             <section>
               <Skeleton className="h-6 w-40 mb-6" />
@@ -181,9 +206,9 @@ const Drinks = () => {
             </section>
           )}
           {status === 'ready' && categories.map((category) => (
-            // scroll-mt clears the sticky header + category chips.
-            <section key={category.id} id={sectionId(category.id)} className="scroll-mt-[calc(var(--sticky-header-h,105px)+80px)]">
-              <h2 className="text-xl font-semibold mb-6">{category.name}</h2>
+            // scroll-mt clears the sticky header + the picker bar.
+            <section key={category.id} id={sectionId(category.id)} aria-labelledby={`${sectionId(category.id)}-h`} className="scroll-mt-[calc(var(--sticky-header-h,105px)+76px)]">
+              <h2 id={`${sectionId(category.id)}-h`} className="text-xl font-semibold mb-4">{categoryLabel(category.name)}</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {category.drinks.map((drink) => (
                   <DrinkRow
@@ -201,6 +226,14 @@ const Drinks = () => {
         </div>
       </main>
       <OrderFooter />
+      <CategorySheet
+        open={pickerOpen}
+        categories={categories}
+        currentId={currentCategory?.id ?? null}
+        onOpenChange={setPickerOpen}
+        onPick={(id) => afterSheetCloses(() => jumpTo(id))}
+        onTop={() => afterSheetCloses(toTop)}
+      />
       <DrinkDetailsSheet
         drink={openDrink}
         quantity={openDrink ? quantityOf(openDrink) : 0}

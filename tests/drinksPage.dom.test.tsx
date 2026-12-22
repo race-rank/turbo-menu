@@ -23,6 +23,28 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
 Element.prototype.scrollIntoView = vi.fn();
 // The cart footer (StickyFooter) watches the page size.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+window.requestAnimationFrame = ((cb: FrameRequestCallback) => { cb(0); return 0; }) as typeof window.requestAnimationFrame;
+
+// IntersectionObserver: tests decide what is on screen.
+class FakeIO {
+  static all: FakeIO[] = [];
+  readonly targets = new Set<Element>();
+  constructor(readonly callback: IntersectionObserverCallback) { FakeIO.all.push(this); }
+  observe(el: Element) { this.targets.add(el); }
+  unobserve(el: Element) { this.targets.delete(el); }
+  disconnect() { this.targets.clear(); }
+  takeRecords() { return []; }
+}
+globalThis.IntersectionObserver = FakeIO as unknown as typeof IntersectionObserver;
+/** Tells every live observer watching `el` whether it now intersects. */
+const intersect = (el: Element, isIntersecting: boolean) => act(() => {
+  for (const io of FakeIO.all) {
+    if (io.targets.has(el)) {
+      io.callback([{ target: el, isIntersecting } as unknown as IntersectionObserverEntry], io as unknown as IntersectionObserver);
+    }
+  }
+});
 
 const drink = (productId: number, name: string, priceLei: number, categoryId: number, categoryName: string): Drink => ({
   productId, name, description: `${name} description`, priceLei, image: null, categoryId, categoryName,
@@ -69,17 +91,81 @@ beforeEach(() => {
   hookState.status = 'ready';
   hookState.retry = vi.fn();
 });
-afterEach(() => { cleanup(); localStorage.clear(); vi.mocked(toast).mockClear(); });
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.mocked(toast).mockClear();
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  vi.mocked(window.scrollTo).mockClear();
+  FakeIO.all = [];
+});
 
-it('renders a chip and a section per category, with prices', () => {
+const tiles = () => screen.getByRole('navigation', { name: 'Drink categories' });
+const pickerButton = () => screen.queryByRole('button', { name: /, change category$/ });
+
+it('renders a tile and a section per category, with prices', () => {
   renderPage();
-  const chips = screen.getByRole('navigation', { name: /drink categories/i });
-  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails', 'Răcoritoare']);
+  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Răcoritoare3 drinks']);
   expect(screen.getByRole('heading', { level: 2, name: 'Răcoritoare' })).toBeTruthy();
   expect(within(card('Cola')).getByText('12,50 Lei')).toBeTruthy();
   expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
-  fireEvent.click(within(chips).getByRole('button', { name: 'Răcoritoare' }));
-  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+it('has no horizontally scrolling chip row', () => {
+  const { container } = renderPage();
+  expect(container.querySelector('.overflow-x-auto')).toBeNull();
+});
+
+it('a tile jumps to its section', () => {
+  renderPage();
+  fireEvent.click(within(tiles()).getByRole('button', { name: /Răcoritoare/ }));
+  const section = screen.getByRole('region', { name: 'Răcoritoare' });
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
+});
+
+it('the picker bar appears only once the tiles leave the screen', () => {
+  renderPage();
+  expect(pickerButton()).toBeNull();
+  intersect(tiles(), false);
+  const button = pickerButton()!;
+  expect(button.textContent).toBe('Cocktails');
+  expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(button.className).toMatch(/\bmin-h-11\b/);
+  expect(screen.getByRole('button', { name: 'Search drinks' }).className).toMatch(/\bh-11\b/);
+  intersect(tiles(), true);
+  expect(pickerButton()).toBeNull();
+});
+
+it('the scroll-spy names the current section and marks it in the sheet', () => {
+  renderPage();
+  intersect(tiles(), false);
+  intersect(screen.getByRole('region', { name: 'Răcoritoare' }), true);
+  expect(pickerButton()!.textContent).toBe('Răcoritoare');
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  expect(within(sheet).getByRole('button', { name: /^Răcoritoare/ }).getAttribute('aria-current')).toBe('true');
+  expect(within(sheet).getByRole('button', { name: /^Cocktails/ }).getAttribute('aria-current')).toBeNull();
+});
+
+it('picking a category in the sheet closes it and jumps there', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  fireEvent.click(within(sheet).getByRole('button', { name: /^Răcoritoare/ }));
+  expect(sheet.getAttribute('data-state')).toBe('closed');
+  const section = screen.getByRole('region', { name: 'Răcoritoare', hidden: true });
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
+  expect(pickerButton() ?? screen.getByRole('button', { name: /, change category$/, hidden: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Răcoritoare');
+});
+
+it('"All categories" goes back to the tiles', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Categories' })).getByRole('button', { name: 'All categories' }));
+  expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
 });
 
 it('shows each drink as a row with its full name and the size on its own line', () => {
@@ -270,7 +356,7 @@ it('uses 44px targets and AA colours for Add and the stepper', () => {
   const more = within(card('Cola')).getByRole('button', { name: 'One more Cola' });
   expect(more.className).toMatch(/\bh-11\b/);
   expect(more.className).toMatch(/\bw-11\b/);
-  for (const chip of within(screen.getByRole('navigation', { name: 'Drink categories' })).getAllByRole('button')) {
-    expect(chip.className).toMatch(/\bmin-h-11\b/);
+  for (const tile of within(tiles()).getAllByRole('button')) {
+    expect(tile.className).toMatch(/\bh-24\b/);
   }
 });
