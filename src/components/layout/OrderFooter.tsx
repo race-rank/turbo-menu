@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { StickyFooter } from './StickyFooter';
+import { formatLei } from '@/services/drinkCart';
 
 export interface BuildState {
   hookahName?: string | null;
@@ -94,7 +95,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           <div className="flex items-center gap-2 text-sm">
             <ShoppingCart className="h-4 w-4 text-primary" />
             <span className="text-turbo-muted">{`${itemCount} items`}</span>
-            <span className="text-amber-400 font-bold">{`${state.total} Lei`}</span>
+            <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
           </div>
           <Button
             size="sm"
@@ -115,7 +116,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
         <div className="flex items-center gap-2 text-sm">
           <ShoppingCart className="h-4 w-4 text-primary" />
           <span className="text-turbo-muted">{`${itemCount} items`}</span>
-          <span className="text-amber-400 font-bold">{`${state.total} Lei`}</span>
+          <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
         </div>
         <Button
           size="sm"

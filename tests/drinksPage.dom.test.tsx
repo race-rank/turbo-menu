@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import './support/animationEvents';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Drink } from '../src/services/drinksFeed';
+import type { DrinksMenu } from '../src/services/drinksService';
+
+// Node's own (flag-gated) Web Storage globals shadow jsdom's and are
+// undefined here, so give the window plain in-memory stores.
+class MemoryStorage {
+  private store = new Map<string, string>();
+  getItem(key: string) { return this.store.get(key) ?? null; }
+  setItem(key: string, value: string) { this.store.set(key, String(value)); }
+  removeItem(key: string) { this.store.delete(key); }
+  clear() { this.store.clear(); }
+}
+for (const name of ['localStorage', 'sessionStorage'] as const) {
+  Object.defineProperty(window, name, { value: new MemoryStorage(), configurable: true });
+  Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
+}
+Element.prototype.scrollIntoView = vi.fn();
+// The cart footer (StickyFooter) watches the page size.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+
+const drink = (productId: number, name: string, priceLei: number, categoryId: number, categoryName: string): Drink => ({
+  productId, name, description: `${name} description`, priceLei, image: null, categoryId, categoryName,
+  nutrition: productId === 1 ? [{ name: 'Sugar', value: '0 g' }] : [],
+});
+const MENU: DrinksMenu = {
+  fetchedAtMs: 1,
+  categories: [
+    { id: 10, name: 'Cocktails', drinks: [drink(1, 'Bailey’s Dream', 32, 10, 'Cocktails')] },
+    { id: 20, name: 'Răcoritoare', drinks: [drink(2, 'Cola', 12.5, 20, 'Răcoritoare'), drink(3, 'Fanta', 12, 20, 'Răcoritoare')] },
+  ],
+};
+
+const hookState = { menu: MENU as DrinksMenu | null, status: 'ready' as 'loading' | 'ready' | 'error', refreshing: false, retry: vi.fn() };
+vi.mock('../src/hooks/useDrinksMenu', () => ({ useDrinksMenu: () => hookState }));
+vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
+vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
+vi.mock('../src/hooks/use-toast', () => ({ toast: vi.fn() }));
+const { default: Drinks } = await import('../src/pages/Drinks');
+const { CartProvider } = await import('../src/contexts/CartContext');
+const { toast } = await import('../src/hooks/use-toast');
+
+const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+const renderPage = () => render(
+  <CartProvider>
+    <MemoryRouter initialEntries={['/drinks']}>
+      <Routes>
+        <Route path="/drinks" element={<Drinks />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>
+  </CartProvider>,
+);
+const card = (name: string) => screen.getByRole('article', { name });
+
+beforeEach(() => {
+  hookState.menu = MENU;
+  hookState.status = 'ready';
+  hookState.retry = vi.fn();
+});
+afterEach(() => { cleanup(); localStorage.clear(); vi.mocked(toast).mockClear(); });
+
+it('renders a chip and a section per category, with prices', () => {
+  renderPage();
+  const chips = screen.getByRole('navigation', { name: /drink categories/i });
+  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails', 'Răcoritoare']);
+  expect(screen.getByRole('heading', { level: 2, name: 'Răcoritoare' })).toBeTruthy();
+  expect(within(card('Cola')).getByText('12,50 Lei')).toBeTruthy();
+  expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
+  fireEvent.click(within(chips).getByRole('button', { name: 'Răcoritoare' }));
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+it('Add with a table turns into a stepper that counts up and down', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('1');
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One more Cola' }));
+  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
+});
+
+it('a fast double tap on Add toasts once, and again after the drink left the cart', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  const add = within(card('Cola')).getByRole('button', { name: 'Add Cola' });
+  // Both taps land before React re-renders the button into a stepper.
+  act(() => { add.click(); add.click(); });
+  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
+  const added = () => vi.mocked(toast).mock.calls.filter(([t]) => t.title === 'Added to cart').length;
+  expect(added()).toBe(1);
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(added()).toBe(2);
+});
+
+it('Add without a table shows the table toast and adds nothing', () => {
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No table selected' }));
+  expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
+  expect(within(card('Cola')).queryByLabelText('Quantity')).toBeNull();
+});
+
+it('opens the details with the nutrition table', () => {
+  renderPage();
+  fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByText('Nutrition (per portion)')).toBeTruthy();
+  expect(within(dialog).getByText('0 g')).toBeTruthy();
+});
+
+it('shows skeletons while loading', () => {
+  hookState.menu = null;
+  hookState.status = 'loading';
+  renderPage();
+  expect(screen.getAllByTestId('drink-skeleton')).toHaveLength(6);
+});
+
+it('shows the error with a Retry that refetches', () => {
+  hookState.menu = null;
+  hookState.status = 'error';
+  renderPage();
+  expect(screen.getByText('Drinks menu unavailable — please ask the waiter.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(hookState.retry).toHaveBeenCalledTimes(1);
+});
+
+it('the switch marks Drinks and goes back to the table menu', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  const drinksTab = screen.getByRole('button', { name: /drinks/i, pressed: true });
+  expect(drinksTab).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /hookah/i, pressed: false }));
+  expect(screen.getByTestId('where').textContent).toBe('/table-4');
+});

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatItemName } from '@/services/orderItemLine';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { getOrdersForUser } from '@/services/orderService';
 import type { OrderDetails } from '@/services/orderService';
 import { StarRating } from '@/components/StarRating';
 import { rateOrder } from '@/services/ratingsService';
+import { formatLei, ratedItemOf } from '@/services/drinkCart';
 import { toast } from '@/hooks/use-toast';
 
 const MyOrders: React.FC = () => {
@@ -30,10 +32,11 @@ const MyOrders: React.FC = () => {
   }, [user, loading]);
 
   // The security rules allow exactly one `rating` per order document, so an
-  // order with two hookahs on it files its score under the first item's combo.
+  // order with two hookahs on it files its score under the first hookah's
+  // combo. Drinks are never rated; an order of only drinks is not rateable.
   // The control names that combo rather than saying "rate this order", so a
   // customer can see which hookah they are actually scoring.
-  const ratedItem = (order: OrderDetails) => order.items?.[0];
+  const ratedItem = (order: OrderDetails) => ratedItemOf(order.items);
   const ratedLabel = (order: OrderDetails) => {
     const item = ratedItem(order);
     return item?.comboLabel ?? item?.name ?? 'Your order';
@@ -115,9 +118,9 @@ const MyOrders: React.FC = () => {
                   <span className="text-xs px-2 py-0.5 rounded bg-muted">{order.status}</span>
                 </div>
                 <p className="text-sm mb-2">
-                  {order.items.map((item) => item.name).join(', ')}
+                  {order.items.map(formatItemName).join(', ')}
                 </p>
-                <p className="text-lg font-bold text-amber-400">{`${order.total} Lei`}</p>
+                <p className="text-lg font-bold text-amber-400">{formatLei(order.total)}</p>
                 {ratedItem(order)?.comboId && (
                   <div className="mt-3 border-t border-border pt-3">
                     <p className="mb-1 text-xs uppercase text-turbo-muted">

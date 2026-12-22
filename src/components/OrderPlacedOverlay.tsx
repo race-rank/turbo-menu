@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { formatLei } from '@/services/drinkCart';
 
 const RETURN_AFTER_SECONDS = 3;
 
@@ -63,7 +64,7 @@ export const OrderPlacedOverlay: React.FC<OrderPlacedOverlayProps> = ({
         <div className="mb-8 space-y-1 text-sm">
           <p className="font-mono text-base">{`#${orderId.substring(0, 8).toUpperCase()}`}</p>
           {table && <p className="text-turbo-muted">{`Table ${table}`}</p>}
-          <p className="font-bold text-amber-400">{`${total} Lei`}</p>
+          <p className="font-bold text-amber-400">{formatLei(total)}</p>
         </div>
 
         <Button variant="outline" className="w-full max-w-xs" onClick={onDone}>

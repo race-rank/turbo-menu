@@ -6,6 +6,8 @@ import { useOrderTracking } from '@/contexts/OrderTrackingContext';
 import { cn } from '@/lib/utils';
 import { useLocation } from 'react-router-dom';
 import { isSaveFavoriteMode } from '@/services/saveFavoriteMode';
+import { formatItemName, lineTotal } from '@/services/orderItemLine';
+import { formatLei } from '@/services/drinkCart';
 
 export const OrderStatusTracker: React.FC = () => {
   const { activeOrders, removeOrder } = useOrderTracking();
@@ -134,7 +136,7 @@ export const OrderStatusTracker: React.FC = () => {
                   {order.customerInfo.name && (
                     <div>{`Name: ${order.customerInfo.name}`}</div>
                   )}
-                  <div className="text-right font-bold">{`Total: ${order.total} Lei`}</div>
+                  <div className="text-right font-bold">{`Total: ${formatLei(order.total)}`}</div>
                 </div>
                 
                 <div className="space-y-2 mt-3">
@@ -143,7 +145,7 @@ export const OrderStatusTracker: React.FC = () => {
                     {order.items.map((item, index) => (
                       <li key={index} className="flex justify-between">
                         <div>
-                          <span className="font-medium">{item.name}</span>
+                          <span className="font-medium">{formatItemName(item)}</span>
                           {item.type === 'custom' && item.flavors && (
                             <div className="text-xs text-turbo-muted">
                               {item.tobaccoType && (
@@ -153,7 +155,7 @@ export const OrderStatusTracker: React.FC = () => {
                             </div>
                           )}
                         </div>
-                        <span>{`${item.price} Lei`}</span>
+                        <span>{formatLei(lineTotal(item))}</span>
                       </li>
                     ))}
                   </ul>

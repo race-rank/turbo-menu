@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, GlassWater, Minus, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { useOrderTracking } from '@/contexts/OrderTrackingContext';
@@ -12,6 +12,7 @@ import { recordOrderPlaced } from '@/services/userService';
 import { shareWhatImSmoking } from '@/services/nowSmokingService';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { OrderPlacedOverlay } from '@/components/OrderPlacedOverlay';
+import { formatLei } from '@/services/drinkCart';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -154,11 +155,18 @@ const Cart = () => {
                 <Card key={item.id} className="bg-turbo-card border-border">
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
-                      <img 
-                        src={item.image} 
-                        alt={item.name}
-                        className="w-16 h-16 object-cover rounded"
-                      />
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          referrerPolicy={item.type === 'drink' ? 'no-referrer' : undefined}
+                          className="w-16 h-16 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded bg-muted/40 flex items-center justify-center text-turbo-muted" aria-hidden="true">
+                          <GlassWater className="h-7 w-7" />
+                        </div>
+                      )}
                       
                       <div className="flex-1">
                         <h3 className="font-semibold text-turbo-text">{item.name}</h3>
@@ -184,7 +192,7 @@ const Cart = () => {
                             )}
                           </div>
                         )}
-                        <p className="text-amber-400 font-bold mt-2">{`${item.price} Lei`}</p>
+                        <p className="text-amber-400 font-bold mt-2">{formatLei(item.price)}</p>
                       </div>
                       
                       <div className="flex items-center gap-2">
@@ -225,7 +233,7 @@ const Cart = () => {
               <CardContent className="p-6">
                 <div className="flex justify-between items-center mb-4">
                   <span className="text-lg font-semibold">Total:</span>
-                  <span className="text-2xl font-bold text-amber-400">{`${state.total} Lei`}</span>
+                  <span className="text-2xl font-bold text-amber-400">{formatLei(state.total)}</span>
                 </div>
                 <div className="space-y-2">
                   <Button

@@ -38,6 +38,9 @@ import { convertCartItemToDbItem } from '../src/services/orderItem';
 import { waiterTableKey } from '../src/services/waiterCalls';
 import { RATE_PROMPT_WINDOW_MS, MAX_PROMPTED_IDS, pickRatePromptOrder, rememberPrompted } from '../src/services/ratePrompt';
 import { squareCropRect, AVATAR_SIZE } from '../src/services/avatarCrop';
+import { cleanFeedText, groupDrinks, parseStoreProduct, type Drink } from '../src/services/drinksFeed';
+import storeApiProducts from './fixtures/storeApiProducts.json';
+import { drinkCartItem, ratedItemOf } from '../src/services/drinkCart';
 
 type Case = { name: string; input: unknown; expected: unknown };
 type VectorFile = { description: string; functions: Record<string, Case[]> };
@@ -308,6 +311,7 @@ const files: Record<string, VectorFile> = {
       ], ({ a, b }) => pairIdFor(a, b)),
       convertCartItemToDbItem: build([
         { name: 'custom build', input: { id: 'custom-1', type: 'custom', name: 'Custom Mix', price: 110, quantity: 2, image: 'data:image/webp;base64,AAAA', comboId: 'custom:abc', comboLabel: 'Virginia · Mint', hookahId: 'hk-virginia', flavorIds: ['fl-mint:virginia'], table: TABLE, tobaccoType: 'virginia', tobaccoStrength: 3, hookah: 'Virginia', flavors: ['Mint'], hasLED: true } },
+        { name: 'drink keeps productId, drops image', input: { id: 'drink:27068', type: 'drink', name: 'Bailey’s Dream', price: 32, quantity: 2, image: 'https://turbolife.ro/a-300x300.png', comboId: 'drink:27068', comboLabel: 'Bailey’s Dream', productId: 27068, table: TABLE } },
         { name: 'mix', input: { id: 'mix-mx-turbo-mix', type: 'mix', name: 'Turbo Mix (Mix)', price: 100, quantity: 1, image: 't.webp', comboId: 'mix:mx-turbo', comboLabel: 'Turbo Mix', mixId: 'mx-turbo', table: TABLE, tobaccoType: 'mix' } },
       ], (item) => convertCartItemToDbItem(item as Parameters<typeof convertCartItemToDbItem>[0])),
     },
@@ -345,6 +349,60 @@ const files: Record<string, VectorFile> = {
         { name: 'portrait odd', input: { width: 200, height: 401 } },
         { name: 'square', input: { width: 300, height: 300 } },
       ], ({ width, height }) => squareCropRect(width, height)),
+    },
+  },
+
+  drinks: {
+    description: 'turbolife.ro WooCommerce Store API feed. cleanFeedText strips tags, then decodes entities, '
+      + 'collapses whitespace and trims. parseStoreProduct: price = prices.price / 10^currency_minor_unit (default 2), '
+      + 'https thumbnails only, no category = id 0 "Other"; null for no id, no name or a price that is not > 0. '
+      + 'groupDrinks: categories with drinks, names compared with Romanian collation, Other (or unknown id) last. '
+      + 'drinkCartItem: id = comboId = "drink:{productId}", price in lei at add time, image = thumbnail or "". '
+      + 'ratedItemOf: first item that is not a drink and has a comboId (null when none).',
+    functions: {
+      cleanFeedText: build([
+        { name: 'numeric apostrophe', input: 'Bailey&#8217;s Dream' },
+        { name: 'numeric en dash', input: 'Purcari Nocturne &#8211; Rose (750 ml)' },
+        { name: 'amp', input: 'Shots &amp; others' },
+        { name: 'hex entity', input: '&#x41;&#x103;' },
+        { name: 'named set', input: '&lt;&gt;&quot;&apos;&ndash;&mdash;&rsquo;&lsquo;&rdquo;&ldquo;&hellip;' },
+        { name: 'paragraph tags stripped', input: '<p>lapte*,  frisca*</p>\n<p>x</p>' },
+        { name: 'nbsp trimmed', input: '&nbsp;Cola&nbsp;' },
+        { name: 'unknown entity kept', input: 'a &bogus; b' },
+        { name: 'encoded tag stays text', input: '&lt;script&gt;x&lt;/script&gt;' },
+        { name: 'empty', input: '' },
+        { name: 'null', input: null },
+      ], (s) => cleanFeedText(s as string | null)),
+      parseStoreProduct: build([
+        ...(storeApiProducts as Array<{ id: number; name: string }>).map((p) => ({ name: `fixture ${p.id}`, input: p as unknown })),
+        { name: 'non-numeric price', input: { id: 1, name: 'X', prices: { price: 'abc', currency_minor_unit: 2 } } },
+        { name: 'zero price', input: { id: 4, name: 'Z', prices: { price: '0', currency_minor_unit: 2 } } },
+        { name: 'no name', input: { id: 2, name: '', prices: { price: '100', currency_minor_unit: 2 } } },
+        { name: 'http image rejected, minor unit default', input: {
+          id: 3, name: 'Y', prices: { price: '1550' }, images: [{ thumbnail: 'http://x/a.png', srcset: '' }] } },
+      ], (raw) => parseStoreProduct(raw)),
+      groupDrinks: build([
+        { name: 'ro collation, empty hidden, other last', input: {
+          drinks: ([
+            [1, 'Pepsi', 2], [2, 'Cola', 2], [3, 'Mojito', 1], [4, 'Matcha', 0], [5, 'Stray', 99], [6, 'Ursus', 3],
+          ] as const).map(([productId, name, categoryId]): Drink => ({
+            productId, name, description: '', priceLei: 10, image: null, categoryId, categoryName: 'feed name', nutrition: [],
+          })),
+          categories: [{ id: 1, name: 'Razz' }, { id: 2, name: 'Răcoritoare' }, { id: 3, name: 'Bere' }, { id: 4, name: 'Empty' }],
+        } },
+      ], ({ drinks, categories }) => groupDrinks(drinks, categories)),
+      drinkCartItem: build([
+        { name: 'with picture', input: { drink: parseStoreProduct(storeApiProducts[0])!, table: TABLE } },
+        { name: 'without picture', input: { drink: parseStoreProduct(storeApiProducts[2])!, table: TABLE } },
+      ], ({ drink, table }) => drinkCartItem(drink, table)),
+      ratedItemOf: build([
+        { name: 'hookah first', input: [{ type: 'mix', comboId: 'mix:a' }, { type: 'drink', comboId: 'drink:1' }] },
+        { name: 'leading drink skipped', input: [{ type: 'drink', comboId: 'drink:1' }, { type: 'custom', comboId: 'custom:b' }] },
+        { name: 'drinks only', input: [{ type: 'drink', comboId: 'drink:1' }, { type: 'drink', comboId: 'drink:2' }] },
+        { name: 'no comboId skipped', input: [{ type: 'mix' }, { type: 'mix', comboId: 'mix:c' }] },
+        { name: 'old item without type', input: [{ comboId: 'custom:old' }] },
+        { name: 'empty', input: [] },
+      ], (items: Array<{ type?: string; comboId?: string }>) => ratedItemOf(items)),
     },
   },
 };

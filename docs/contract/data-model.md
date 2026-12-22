@@ -177,14 +177,15 @@ Reference: `src/pages/Index.tsx` (builder), `src/contexts/CartContext.tsx`,
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Cart line id. Mix: `mix-{mixId}-{category}`. Custom: `custom-{epochMillis}`. Hookah of the day: `hotd-{hash}`. Adding an item whose `id` is already in the cart increments its quantity. |
-| `type` | `'mix' \| 'custom'` | Hookah of the day is `'mix'`. |
-| `name` | string | Mix: `"{mix.name} (Virginia\|Darkblend\|Mix)"`. Custom: literal `"Custom Mix"`. HOTD: `"Hookah of the day: {hookah.name}"` or `"Hookah of the day: {hookah.name} ({promoText})"`. |
-| `price` | number | Unit price from the live menu. Custom = hookah price + addon prices (`ADDON_PRICES`: `hasLED` 30, `hasColoredWater` 10, `hasAlcohol` 40, `hasFruits` 20). |
+| `id` | string | Cart line id. Mix: `mix-{mixId}-{category}`. Custom: `custom-{epochMillis}`. Hookah of the day: `hotd-{hash}`. Drink: `drink:{productId}`. Adding an item whose `id` is already in the cart increments its quantity. |
+| `type` | `'mix' \| 'custom' \| 'drink'` | Hookah of the day is `'mix'`. Drinks come from the [drinks feed](#35-external-drinks-feed). |
+| `name` | string | Mix: `"{mix.name} (Virginia\|Darkblend\|Mix)"`. Custom: literal `"Custom Mix"`. HOTD: `"Hookah of the day: {hookah.name}"` or `"Hookah of the day: {hookah.name} ({promoText})"`. Drink: the drink's name. |
+| `price` | number | Unit price from the live menu (drinks: `priceLei` from the feed at add time, may have decimals). Custom = hookah price + addon prices (`ADDON_PRICES`: `hasLED` 30, `hasColoredWater` 10, `hasAlcohol` 40, `hasFruits` 20). |
 | `quantity` | number | ≥ 1. A quantity of 0 or less removes the line. |
 | `image` | string | **Never persisted.** |
-| `comboId` | string | `mix:{mixId}`, `custom:{16 hex}` or `hotd:{16 hex}`. See [comboId](#comboid-algorithms). |
-| `comboLabel` | string? | Mix: `mix.name` (without the category). Custom: `buildComboLabel(hookahName, flavourDisplayNames)`. HOTD: `truncateLabel(name)`. |
+| `comboId` | string | `mix:{mixId}`, `custom:{16 hex}`, `hotd:{16 hex}` or `drink:{productId}`. See [comboId](#comboid-algorithms). |
+| `comboLabel` | string? | Mix: `mix.name` (without the category). Custom: `buildComboLabel(hookahName, flavourDisplayNames)`. HOTD: `truncateLabel(name)`. Drink: the name. |
+| `productId` | number? | Drinks only: the turbolife.ro WooCommerce product id. |
 | `mixId` | string? | Curated mixes only. |
 | `hookahId` | string? | Custom and HOTD. |
 | `flavorIds` | string[]? | Custom only, each `{flavorDocId}:{variantType}` (variantType falls back to the build's tobaccoType). |
@@ -231,7 +232,7 @@ Cart `total` = Σ `price × quantity`. The rules take it on trust (see open ques
 
 - Skip if the user is anonymous, if no shareable items exist, or if
   `users/{uid}.shareNowSmoking !== true`.
-- Items: walk the cart in order, skip items with no `comboId`, de-duplicate by `comboId`,
+- Items: walk the cart in order, skip drinks (`type == 'drink'`) and items with no `comboId`, de-duplicate by `comboId`,
   and stop at 5. Each item is `{ comboId, label: truncateLabel(comboLabel ?? name) }`.
   Only for `type == 'custom'` with `hookahId`, `tobaccoType` and non-empty `flavorIds`,
   also add `hookahId`, `tobaccoType` and `flavorIds.slice(0, 10)`. Fields are added one
@@ -327,6 +328,56 @@ it into a custom favourite with `userMixToFavorite`:
 `comboId = comboIdForCustom(hookahId, tobaccoType, flavorIds)`, `label = name`,
 `kind = 'custom'`. It is then resolved against the live menu like any re-order
 (`resolveReorder`), so it lands on the same combo as a hand-built one.
+
+### 3.5 External: drinks feed
+
+Reference: `src/services/drinksFeed.ts` (pure parsing, vectors in
+`contract/vectors/drinks.json`), `src/services/drinksService.ts` (fetch + cache),
+`src/hooks/useDrinksMenu.ts`, `src/pages/Drinks.tsx` (`/drinks`).
+
+Drinks are not in Firestore. Staff manage them in the turbolife.ro WordPress shop and the
+app reads the public WooCommerce Store API (no key). The web app calls its own
+`/api/drinks/*`, which Vercel (`vercel.json`) and the Vite dev server forward to
+`https://turbolife.ro/wp-json/wc/store/v1/*`: turbolife.ro's page cache can serve a copy
+without `Access-Control-Allow-Origin`, so browsers can't call it directly. Native apps have
+no CORS and call turbolife.ro directly:
+
+- `GET https://turbolife.ro/wp-json/wc/store/v1/products?per_page=100&page=N`, from page 1
+  until a page has fewer than 100 items or `X-WP-TotalPages` is reached, at most 10 pages.
+- `GET https://turbolife.ro/wp-json/wc/store/v1/products/categories`.
+
+Any non-OK response, or no valid drink at all, fails the whole load.
+
+Parsing (`parseStoreProduct`, a product becomes a `Drink` or is dropped):
+
+| `Drink` field | From |
+|---|---|
+| `productId` | `id` (required) |
+| `name` | `name`, cleaned (required, non-empty) |
+| `description` | `short_description`, cleaned |
+| `priceLei` | `prices.price / 10^(prices.currency_minor_unit ?? 2)`; must be finite and > 0, else the product is dropped (a 0 Lei product cannot be ordered) |
+| `image` | first `images[]` entry with a string `thumbnail` → `{ src: thumbnail, srcSet: srcset ?? '' }`; only `https://` URLs, else `null` |
+| `categoryId`, `categoryName` | `categories[0]`; none → `0`, `"Other"` |
+| `nutrition` | each `attributes[]` with a non-empty `terms[0].name` → `{ name, value: terms[0].name }`, both cleaned |
+
+"Cleaned" = `cleanFeedText`: strip tags, decode HTML entities (named and numeric), collapse
+whitespace, trim. Feed text is only ever rendered as text, never as HTML.
+
+`groupDrinks`: one group per category that has drinks, named from the categories endpoint
+when the id is there, sorted by name with Romanian collation (`localeCompare(…, 'ro')`),
+drinks inside sorted the same way; `Other` (id 0, or an id missing from the category
+list) last.
+
+Cache: `localStorage['turbo-drinks-cache']` = `{ fetchedAtMs, categories }`. The page shows
+the cache at once, whatever its age, and refreshes in the background on every visit. A
+failed refresh keeps the cache; with no cache the page shows "Drinks menu unavailable —
+please ask the waiter." with Retry.
+
+Ordering: adding a drink needs a valid scanned table (`isValidTableId`, same as hookahs).
+The cart line is `drinkCartItem(drink, table)`: `id = comboId = "drink:{productId}"`,
+`type: 'drink'`, `productId`, `name = comboLabel = drink.name`, `price = priceLei`,
+`image` = the thumbnail (cart only, never on the order). Drinks are not favourites, not
+rated, not shared in nowSmoking, and have no stock handling.
 
 ---
 
@@ -534,14 +585,16 @@ Batch: `rateOrder(uid, orderId, comboId, label, score)` writes one `writeBatch`:
 `update orders/{orderId}` with `{ rating: score, ratedAt: serverTimestamp() }` **and**
 `set users/{uid}/ratings/{comboId}` with `{ comboId, label: truncateLabel(label), score, ratedAt: serverTimestamp() }`.
 The order copy is the verified one (the rules prove ownership). The ratings copy is what
-friends see. `MyOrders.tsx` rates the order's **first item**: `comboId = items[0].comboId`,
-`label = items[0].comboLabel ?? items[0].name ?? 'Your order'`. Orders whose first item
-has no `comboId` cannot be rated.
+friends see. `MyOrders.tsx` rates the order's **first rateable item**, `ratedItemOf(items)`
+(`src/services/drinkCart.ts`): the first item that is not a drink and has a `comboId`.
+`comboId = item.comboId`, `label = item.comboLabel ?? item.name ?? 'Your order'`. Orders
+with no such item (for example drinks only, or old orders without comboIds) cannot be
+rated.
 
 Queries: `getDocs(users/{uid}/ratings)`.
 
 **Rate prompt** (web, client-only, no extra data): when the menu opens, the newest order
-that is `completed`, unrated and no older than 3 days (`RATE_PROMPT_WINDOW_MS`) opens a
+that is `completed`, unrated, has a rateable item (`ratedItemOf`) and is no older than 3 days (`RATE_PROMPT_WINDOW_MS`) opens a
 "rate your session" popup, once per order. The ids already prompted are kept in
 localStorage `turbo-rate-prompted` (last 20, `MAX_PROMPTED_IDS`). The choice rule is
 `pickRatePromptOrder` in `src/services/ratePrompt.ts`, with vectors in
@@ -589,7 +642,7 @@ Implemented in `src/services/orderService.ts`, `src/services/firebaseService.ts`
 
 Order item (`DatabaseOrderItem`, built by `convertCartItemToDbItem`, `undefined` keys dropped):
 `id`, `type`, `name`, `price`, `quantity`, and optionally `comboId`, `comboLabel`,
-`mixId`, `hookahId`, `flavorIds`, `hookah`, `tobaccoType`, `tobaccoStrength`, `flavors`,
+`productId` (drinks), `mixId`, `hookahId`, `flavorIds`, `hookah`, `tobaccoType`, `tobaccoStrength`, `flavors`,
 `flavorPercentages`, `hasLED`, `hasColoredWater`, `hasAlcohol`, `hasFruits`. **Never
 `image`** (base64 images pushed order docs toward the 1 MiB limit) and **never `table`**.
 Field meanings are as in the [cart item table](#22-cart-item-shape-cartitem-client-memory-only).
@@ -1061,6 +1114,7 @@ milliseconds in fields ending `Ms`. `undefined` is an absent key, and `null` is 
 | `hookahOfTheDay.json` | `clampPromoText`, `resolveHookahOfTheDay`, `hookahOfTheDayCartItem` (`src/services/hookahOfTheDay.ts`) |
 | `misc.json` | `isValidTableId` (`tableValidation.ts`), `pairIdFor` (`friendsService.ts`), `convertCartItemToDbItem` (`orderItem.ts`) |
 | `webFeatures.json` | `waiterTableKey` (`waiterCalls.ts`), `pickRatePromptOrder`, `rememberPrompted` (`ratePrompt.ts`), `squareCropRect` (`avatarCrop.ts`); constants `RATE_PROMPT_WINDOW_MS`, `MAX_PROMPTED_IDS`, `AVATAR_SIZE` |
+| `drinks.json` | `cleanFeedText`, `parseStoreProduct`, `groupDrinks` (`drinksFeed.ts`), `drinkCartItem`, `ratedItemOf` (`drinkCart.ts`) |
 | `fixtures.json` | Shared menu fixture used by `reorder.json` and `hookahOfTheDay.json` (no functions) |
 
 Not covered by vectors, so port from source: the claim secret/hash procedure, the email
@@ -1092,8 +1146,8 @@ hash normalisation, `generateCode` (random), `userMixFromFavorite` / `userMixToF
    (so `/barbecue` passes). `Cart.tsx` writes `localStorage['turbo-table'] || ''` without
    re-validating. No canonical table-id format is defined for native QR parsing.
 4. **One rating per order.** The rules allow a single `rating` per order document, so
-   `MyOrders.tsx` files the rating under the first item's `comboId`. Other items on a
-   multi-item order cannot be rated.
+   `MyOrders.tsx` files the rating under the first non-drink item's `comboId`. Other items
+   on a multi-item order cannot be rated, and drinks never are.
 5. **Length units in rules vs client.** Client bounds count UTF-16 code units
    (`String.length`). The sources do not establish whether the rules' `string.size()`
    counts UTF-16 units, code points or bytes. For text outside the BMP or non-ASCII text,

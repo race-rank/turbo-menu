@@ -26,6 +26,7 @@ const Account = lazy(() => import("./pages/Account"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const Friends = lazy(() => import("./pages/Friends"));
 const FriendProfile = lazy(() => import("./pages/FriendProfile"));
+const Drinks = lazy(() => import("./pages/Drinks"));
 
 const queryClient = new QueryClient();
 
@@ -81,6 +82,7 @@ const App = () => {
                         <Route path="/my-orders" element={<MyOrders />} />
                         <Route path="/friends" element={<Friends />} />
                         <Route path="/friends/:uid" element={<FriendProfile />} />
+                        <Route path="/drinks" element={<Drinks />} />
                         <Route path="*" element={<Index />} />
                       </Routes>
                     </Suspense>

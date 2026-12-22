@@ -119,6 +119,31 @@
         }
       },
       {
+        "name": "drink keeps productId, drops image",
+        "input": {
+          "id": "drink:27068",
+          "type": "drink",
+          "name": "Bailey’s Dream",
+          "price": 32,
+          "quantity": 2,
+          "image": "https://turbolife.ro/a-300x300.png",
+          "comboId": "drink:27068",
+          "comboLabel": "Bailey’s Dream",
+          "productId": 27068,
+          "table": "/table-7"
+        },
+        "expected": {
+          "id": "drink:27068",
+          "type": "drink",
+          "name": "Bailey’s Dream",
+          "price": 32,
+          "quantity": 2,
+          "comboId": "drink:27068",
+          "comboLabel": "Bailey’s Dream",
+          "productId": 27068
+        }
+      },
+      {
         "name": "mix",
         "input": {
           "id": "mix-mx-turbo-mix",

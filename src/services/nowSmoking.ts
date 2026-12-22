@@ -38,6 +38,8 @@ export const buildNowSmokingItems = (items: SharableItem[]): NowSmokingItem[] =>
     // Orders placed by an older bundle carry no comboId; there is nothing
     // stable to share or to order again, so they are left out.
     if (!item.comboId || seen.has(item.comboId)) continue;
+    // Drinks are not what anyone is smoking.
+    if (item.type === 'drink') continue;
     seen.add(item.comboId);
 
     const shared: NowSmokingItem = {

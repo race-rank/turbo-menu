@@ -71,3 +71,19 @@ it('skips a newer order it cannot rate and asks about an older one it can', asyn
   expect(await screen.findByText('How was your Darkblend · Mint?')).toBeTruthy();
   expect(JSON.parse(localStorage.getItem(RATE_PROMPTED_STORAGE_KEY)!)).toEqual(['o1']);
 });
+
+it('skips a newer drinks-only order and rates the hookah, not a leading drink', async () => {
+  const drinksOnly = {
+    orderId: 'o3', status: 'completed', createdAt: new Date(NOW - 300_000),
+    items: [{ type: 'drink', comboId: 'drink:1', comboLabel: 'Cola', name: 'Cola' }],
+  };
+  const drinkFirst = {
+    ...completed,
+    items: [{ type: 'drink', comboId: 'drink:2', comboLabel: 'Bailey’s Dream' }, { type: 'mix', ...completed.items[0] }],
+  };
+  getRecentOrdersForUser.mockResolvedValue([drinksOnly, drinkFirst]);
+  render(<RatePromptDialog />);
+  expect(await screen.findByText('How was your Darkblend · Mint?')).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio', { name: 'Rate 5 out of 5' }));
+  await waitFor(() => expect(rateOrder).toHaveBeenCalledWith('alice', 'o1', 'c1', 'Darkblend · Mint', 5));
+});

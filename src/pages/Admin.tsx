@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { formatOrderItemLine, lineTotal, totalQuantity } from '@/services/orderItemLine';
 import { Bell, MoreHorizontal, RefreshCw, Filter, Clock, CheckCircle, Package, Sparkles, List, History, Volume2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import { NewOrderFlash, FlashOrder } from '@/components/NewOrderFlash';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminSession } from '@/contexts/AdminSessionContext';
 import { diffNewOrders } from '@/services/adminSession';
+import { formatLei } from '@/services/drinkCart';
 
 // Order ids already announced in this tab. Module scope, not a ref, so it
 // outlives the component: after a dead session the guard unmounts this page,
@@ -331,7 +333,7 @@ const Admin = () => {
                             </p>
                           )}
                           <p className="font-semibold mt-2">
-                            {`${order.items.length} items · ${order.total} Lei`}
+                            {`${totalQuantity(order.items)} items · ${formatLei(order.total)}`}
                           </p>
                         </div>
                         
@@ -362,7 +364,7 @@ const Admin = () => {
                               // Show order details in a modal or expand in-place
                               console.log("Order details:", order);
                               // This would be better implemented with a modal component
-                              alert(`Order ${order.orderId} contains ${order.items.length} items.`);
+                              alert(`Order ${order.orderId} contains ${totalQuantity(order.items)} items.`);
                             }}
                           >
                             View Details
@@ -377,8 +379,8 @@ const Admin = () => {
                           {order.items.map((item, index) => (
                             <div key={index} className="flex flex-col gap-1 text-sm p-2 bg-muted/30 rounded">
                               <div className="flex items-center justify-between">
-                                <span className="flex-1">{`• 1x ${item.name}`}</span>
-                                <span className="font-medium">{`${item.price} Lei`}</span>
+                                <span className="flex-1">{`• ${formatOrderItemLine(item)}`}</span>
+                                <span className="font-medium">{formatLei(lineTotal(item))}</span>
                               </div>
                               {item.type === 'custom' && (
                                 <>
