@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +9,6 @@ import { toast } from '@/hooks/use-toast';
 import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
-import { MenuSwitch } from '@/components/MenuSwitch';
 import { DrinkCard } from '@/components/drinks/DrinkCard';
 import { DrinkDetailsDialog } from '@/components/drinks/DrinkDetailsDialog';
 import { Snowfall } from '@/components/christmas/Snowfall';
@@ -38,8 +37,19 @@ const DrinkSkeletons = () => (
   </div>
 );
 
+/** The drinks QR is /drinks/table-N or /drinks/bar (the hookah QR is /table-N). */
+const QR_TABLE = /^(table-\d{1,3}|bar)$/;
+
 const Drinks = () => {
   const navigate = useNavigate();
+  const { tableId: qrTable } = useParams();
+
+  // Same stored shape as the hookah QR ('/table-4'), so the cart, orders and
+  // the waiter button read it the same way.
+  useEffect(() => {
+    if (qrTable && QR_TABLE.test(qrTable)) localStorage.setItem(TURBO_TABLE_STORAGE_KEY, `/${qrTable}`);
+  }, [qrTable]);
+
   const { state, addItem, updateQuantity, getItemCount } = useCart();
   const { christmas } = useSeasonalTheme();
   const { menu, status, retry } = useDrinksMenu();
@@ -104,7 +114,6 @@ const Drinks = () => {
           </Button>
         </header>
       </StickyHeader>
-      <MenuSwitch active="drinks" />
       {status === 'ready' && categories.length > 0 && (
         // Sticks right under the header: StickyHeader publishes its height as
         // --sticky-header-h. The extra top padding at Christmas clears the

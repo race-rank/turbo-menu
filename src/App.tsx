@@ -83,6 +83,7 @@ const App = () => {
                         <Route path="/friends" element={<Friends />} />
                         <Route path="/friends/:uid" element={<FriendProfile />} />
                         <Route path="/drinks" element={<Drinks />} />
+                        <Route path="/drinks/:tableId" element={<Drinks />} />
                         <Route path="*" element={<Index />} />
                       </Routes>
                     </Suspense>
