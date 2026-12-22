@@ -22,7 +22,7 @@ export const DrinkDetailsDialog: React.FC<DrinkDetailsDialogProps> = ({ drink, q
       <div className="absolute right-1 top-1 z-10">
         <DialogClose
           aria-label="Close"
-          className="flex h-11 w-11 items-center justify-center rounded-md bg-turbo-card/80 text-turbo-text opacity-80 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/20 hover:bg-black/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="h-5 w-5" />
         </DialogClose>

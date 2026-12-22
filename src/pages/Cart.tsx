@@ -184,8 +184,17 @@ const Cart = () => {
                     <AlertDialogDescription>This removes everything you have added.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="h-11">Keep items</AlertDialogCancel>
-                    <AlertDialogAction className="h-11" onClick={confirmClear}>Yes, clear</AlertDialogAction>
+                    {/* Keeping the items is the safe, prominent choice; clearing is outlined red.
+                        The footer is flex-col-reverse on phones, so Keep items (last) shows on top. */}
+                    <AlertDialogAction
+                      className="h-11 mt-2 sm:mt-0 border border-red-500 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                      onClick={confirmClear}
+                    >
+                      Yes, clear
+                    </AlertDialogAction>
+                    <AlertDialogCancel className="h-11 mt-0 border-0 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
+                      Keep items
+                    </AlertDialogCancel>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
