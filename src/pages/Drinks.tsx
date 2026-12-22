@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -10,11 +10,13 @@ import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { DrinkRow } from '@/components/drinks/DrinkRow';
 import { DrinkDetailsSheet } from '@/components/drinks/DrinkDetailsSheet';
-import { CategoryTiles } from '@/components/drinks/CategoryTiles';
+import { CategoryTiles, pluralDrinks } from '@/components/drinks/CategoryTiles';
+import { DrinkSearchField } from '@/components/drinks/DrinkSearchField';
 import { CategoryPickerBar, CategorySheet } from '@/components/drinks/CategoryPicker';
 import { useCategoryScrollSpy, useOnScreen, stickyHeaderHeight } from '@/hooks/useCategoryScrollSpy';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { categoryLabel } from '@/services/categoryLabel';
+import { searchDrinks } from '@/services/drinkSearch';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { useDrinksMenu } from '@/hooks/useDrinksMenu';
@@ -127,18 +129,28 @@ const Drinks = () => {
   const categories = menu?.categories ?? [];
   const ready = status === 'ready' && categories.length > 0;
 
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searching = query.trim() !== '';
+  const results = useMemo(() => searchDrinks(menu, query), [menu, query]);
+  const clearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus();
+  };
+
   const reducedMotion = usePrefersReducedMotion();
   const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
 
   // The picker bar shows once the tiles have scrolled away under the header.
   const tilesRef = useRef<HTMLElement>(null);
-  const tilesOnScreen = useOnScreen(tilesRef, ready);
-  const showPicker = ready && !tilesOnScreen;
+  const browsing = ready && !searching;
+  const tilesOnScreen = useOnScreen(tilesRef, browsing);
+  const showPicker = browsing && !tilesOnScreen;
 
   const spiedId = useCategoryScrollSpy(
     categories.map((c) => sectionId(c.id)),
-    ready ? stickyHeaderHeight() + PICKER_BAR_PX : 0,
-    ready,
+    browsing ? stickyHeaderHeight() + PICKER_BAR_PX : 0,
+    browsing,
   );
   const [jumpedId, setJumpedId] = useState<number | null>(null);
   // A jump wins until the scroll-spy reports where the page actually is.
@@ -155,6 +167,11 @@ const Drinks = () => {
     document.getElementById(sectionId(categoryId))?.scrollIntoView({ behavior, block: 'start' });
   };
   const toTop = () => window.scrollTo({ top: 0, behavior });
+  // Focus first (inside the tap, so phones raise the keyboard), then scroll up.
+  const goToSearch = () => {
+    searchRef.current?.focus({ preventScroll: true });
+    toTop();
+  };
   // Let the sheet start closing (and the scroll lock lift) before moving the page.
   const afterSheetCloses = (fn: () => void) => {
     setPickerOpen(false);
@@ -185,12 +202,44 @@ const Drinks = () => {
           current={currentCategory}
           christmas={christmas}
           onOpen={() => setPickerOpen(true)}
-          onSearch={toTop}
+          onSearch={goToSearch}
         />
       )}
       <main className="container mx-auto px-4 py-6">
         <div className="py-2 space-y-10">
-          {ready && <CategoryTiles ref={tilesRef} categories={categories} onPick={jumpTo} />}
+          {ready && (
+            <div className="space-y-4">
+              <DrinkSearchField ref={searchRef} value={query} onChange={setQuery} onClear={clearSearch} />
+              {!searching && <CategoryTiles ref={tilesRef} categories={categories} onPick={jumpTo} />}
+            </div>
+          )}
+          {ready && searching && (
+            <section aria-label="Search">
+              <p role="status" className={results.length > 0 ? 'mb-3 text-sm text-turbo-muted' : 'pt-6 text-center text-lg text-turbo-text'}>
+                {results.length > 0 ? `${pluralDrinks(results.length)} found` : `No drinks match “${query.trim()}”`}
+              </p>
+              {results.length > 0 ? (
+                <ul aria-label="Search results" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {results.map((drink) => (
+                    <li key={drink.productId}>
+                      <DrinkRow
+                        drink={drink}
+                        label={categoryLabel(drink.categoryName)}
+                        quantity={quantityOf(drink)}
+                        onAdd={() => addDrink(drink)}
+                        onRemove={() => removeDrink(drink)}
+                        onOpen={() => openDetails(drink)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-4 flex justify-center">
+                  <Button variant="outline" className="min-h-11 px-6" onClick={clearSearch}>Clear search</Button>
+                </div>
+              )}
+            </section>
+          )}
           {status === 'loading' && (
             <section>
               <Skeleton className="h-6 w-40 mb-6" />
@@ -205,7 +254,7 @@ const Drinks = () => {
               </Button>
             </section>
           )}
-          {status === 'ready' && categories.map((category) => (
+          {browsing && categories.map((category) => (
             // scroll-mt clears the sticky header + the picker bar.
             <section key={category.id} id={sectionId(category.id)} aria-labelledby={`${sectionId(category.id)}-h`} className="scroll-mt-[calc(var(--sticky-header-h,105px)+76px)]">
               <h2 id={`${sectionId(category.id)}-h`} className="text-xl font-semibold mb-4">{categoryLabel(category.name)}</h2>

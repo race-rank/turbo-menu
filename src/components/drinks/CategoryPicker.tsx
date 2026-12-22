@@ -41,7 +41,7 @@ export const CategoryPickerBar: React.FC<CategoryPickerBarProps> = ({ current, c
       </button>
       <button
         type="button"
-        aria-label="Search drinks"
+        aria-label="Go to search"
         onClick={onSearch}
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-turbo-card text-turbo-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)]:hover:border-primary"
       >

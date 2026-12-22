@@ -131,7 +131,7 @@ it('the picker bar appears only once the tiles leave the screen', () => {
   expect(button.textContent).toBe('Cocktails');
   expect(button.getAttribute('aria-haspopup')).toBe('dialog');
   expect(button.className).toMatch(/\bmin-h-11\b/);
-  expect(screen.getByRole('button', { name: 'Search drinks' }).className).toMatch(/\bh-11\b/);
+  expect(screen.getByRole('button', { name: 'Go to search' }).className).toMatch(/\bh-11\b/);
   intersect(tiles(), true);
   expect(pickerButton()).toBeNull();
 });
@@ -166,6 +166,77 @@ it('"All categories" goes back to the tiles', () => {
   fireEvent.click(pickerButton()!);
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Categories' })).getByRole('button', { name: 'All categories' }));
   expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+});
+
+const searchBox = () => screen.getByRole('searchbox', { name: 'Search drinks' });
+const typeSearch = (q: string) => fireEvent.change(searchBox(), { target: { value: q } });
+
+it('the search field sits above the tiles', () => {
+  renderPage();
+  const box = searchBox();
+  expect(box.compareDocumentPosition(tiles()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('search shows one flat list with category labels and hides the sections', () => {
+  renderPage();
+  typeSearch('a');
+  expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Drink categories' })).toBeNull();
+  const results = screen.getByRole('list', { name: 'Search results' });
+  expect(within(results).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
+    'Bailey’s Dream', 'Cola', 'Fanta', 'Aqua Carpatica Plata (750 ml)',
+  ]);
+  expect(within(card('Cola')).getByText('Răcoritoare')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('4 drinks found');
+});
+
+it('search ignores case and diacritics and needs every word', () => {
+  renderPage();
+  typeSearch('RACORITOARE fan');
+  expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Fanta']);
+  expect(screen.getByRole('status').textContent).toBe('1 drink found');
+});
+
+it('search with no match says so and offers Clear search', () => {
+  renderPage();
+  typeSearch('zzz');
+  expect(screen.getByText('No drinks match “zzz”')).toBeTruthy();
+  const clears = screen.getAllByRole('button', { name: 'Clear search' });
+  for (const b of clears) expect(b.className).toMatch(/\bh-11\b|\bmin-h-11\b/);
+  fireEvent.click(clears[clears.length - 1]);
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+  expect(document.activeElement).toBe(searchBox());
+  expect(tiles()).toBeTruthy();
+});
+
+it('the ✕ appears only with a query and clears it; Escape clears too', () => {
+  renderPage();
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
+  typeSearch('cola');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+  typeSearch('cola');
+  fireEvent.keyDown(searchBox(), { key: 'Escape' });
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+});
+
+it('adding from search results works and keeps the results', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  typeSearch('cola');
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(qty('Cola')).toBe('1');
+  expect(screen.getByRole('list', { name: 'Search results' })).toBeTruthy();
+});
+
+it('the picker bar hides while searching; its search button goes back up to the field', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(screen.getByRole('button', { name: 'Go to search' }));
+  expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  expect(document.activeElement).toBe(searchBox());
+  typeSearch('cola');
+  expect(pickerButton()).toBeNull();
 });
 
 it('shows each drink as a row with its full name and the size on its own line', () => {
