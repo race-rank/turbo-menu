@@ -8,10 +8,13 @@ export const stickyHeaderHeight = (): number => {
 };
 
 /**
- * Whether `ref` is on screen below the sticky header. Starts true, so
- * anything that waits for it to leave stays hidden until the observer says so.
+ * Whether `ref` is on screen below the sticky header plus `extraTop` px (the
+ * picker bar's space). Starts true, so anything that waits for it to leave
+ * stays hidden until the observer says so. Counting the bar's space matters:
+ * a jump to the first section leaves the tiles' last row in exactly that band,
+ * and the bar must still appear there.
  */
-export const useOnScreen = (ref: RefObject<Element>, enabled: boolean): boolean => {
+export const useOnScreen = (ref: RefObject<Element>, enabled: boolean, extraTop = 0): boolean => {
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
     const el = ref.current;
@@ -21,11 +24,11 @@ export const useOnScreen = (ref: RefObject<Element>, enabled: boolean): boolean 
     }
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry) setOnScreen(entry.isIntersecting); },
-      { rootMargin: `-${Math.round(stickyHeaderHeight())}px 0px 0px 0px` },
+      { rootMargin: `-${Math.round(stickyHeaderHeight() + extraTop)}px 0px 0px 0px` },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref, enabled]);
+  }, [ref, enabled, extraTop]);
   return onScreen;
 };
 

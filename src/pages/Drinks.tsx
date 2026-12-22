@@ -159,7 +159,7 @@ const Drinks = () => {
   // The picker bar shows once the tiles have scrolled away under the header.
   const tilesRef = useRef<HTMLElement>(null);
   const browsing = ready && !searching;
-  const tilesOnScreen = useOnScreen(tilesRef, browsing);
+  const tilesOnScreen = useOnScreen(tilesRef, browsing, PICKER_BAR_PX);
   const showPicker = browsing && !tilesOnScreen;
 
   const spiedId = useCategoryScrollSpy(
