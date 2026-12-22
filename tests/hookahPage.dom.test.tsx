@@ -261,3 +261,41 @@ it('pads the page end by the bottom bar plus the order card above it', async () 
   const cls = (container.firstElementChild as HTMLElement).className;
   expect(cls).toContain('var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)');
 });
+
+it('hides placeholder mix categories and keeps real ones', async () => {
+  await renderPage();
+  const mixes = screen.getByRole('heading', { level: 2, name: 'Recommended Mixes' }).closest('section')!;
+  expect(mixes.textContent).not.toMatch(/Categor(y|ie)/);
+  expect(within(mixes).getByText('Fruity')).toBeTruthy();
+});
+
+it('uses amber-700 + white, 44 px, for Add and Order', async () => {
+  await renderPage();
+  const buttons = [...screen.getAllByRole('button', { name: 'Add' }), screen.getByRole('button', { name: 'Order' })];
+  for (const b of buttons) {
+    expect(b.className).toContain('bg-amber-700');
+    expect(b.className).toContain('text-white');
+    expect(b.className).toContain('h-11');
+    expect(b.className).not.toContain('bg-amber-600');
+  }
+});
+
+it('keeps the hookah of the day heading on one line and never wraps its price', async () => {
+  await renderPage();
+  const card = screen.getByTestId('hookah-of-the-day');
+  expect(within(card).getByText('Hookah of the day').className).toContain('whitespace-nowrap');
+  expect(within(card).getByText('95 Lei').className).toContain('whitespace-nowrap');
+  const name = within(card).getByRole('heading', { name: 'Darkblend' });
+  expect(name.className).not.toContain('truncate');
+});
+
+it('shows a short welcome card with the full text behind "More about Turbo"', async () => {
+  await renderPage();
+  expect(screen.getByRole('heading', { name: 'Welcome to Turbo' })).toBeTruthy();
+  expect(screen.queryByText(/Every flavour tells your story/)).toBeNull();
+  const more = screen.getByRole('button', { name: 'More about Turbo' });
+  expect(more.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(more);
+  expect(more.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByText(/Every flavour tells your story/)).toBeTruthy();
+});

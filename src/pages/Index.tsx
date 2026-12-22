@@ -21,7 +21,7 @@ import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getMenuData } from '@/services/menuService';
 import { comboIdForCustom, comboIdForMix } from '@/services/comboId';
 import { buildComboLabel, buildFlavorDisplayNames } from '@/services/comboDisplay';
@@ -45,6 +45,7 @@ import { StepPlaceholder } from '@/components/hookah/StepPlaceholder';
 import { defaultStrength, strengthLabel, strengthRangeFor } from '@/services/hookahStrength';
 import { buildPrice, tobaccoDisplayName } from '@/services/hookahBuild';
 import { formatLei } from '@/services/drinkCart';
+import { mixCategoryLabel } from '@/services/mixCard';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useOrderFavorite } from '@/hooks/useOrderFavorite';
 import type { CommunityMix } from '@/services/userMixes';
@@ -875,15 +876,15 @@ const Index = () => {
                               {mix.promoText}
                             </div>
                           )}
-                          <div className="flex justify-between items-center">
-                            <span className="text-lg font-bold text-turbo-text">{`${mix.price} Lei`}</span>
-                            <span className="text-sm text-turbo-muted">Category</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm text-turbo-muted">{mix.category}</span>
+                          <div className="flex justify-between items-center gap-3">
+                            <div className="min-w-0">
+                              <span className="block text-lg font-bold text-turbo-text whitespace-nowrap">{`${mix.price} Lei`}</span>
+                              {mixCategoryLabel(mix.category) && (
+                                <span className="block text-sm text-turbo-muted">{mixCategoryLabel(mix.category)}</span>
+                              )}
+                            </div>
                             <Button
-                              size="sm"
-                              className="bg-amber-600 hover:bg-amber-700 text-white"
+                              className="h-11 px-5 bg-amber-700 hover:bg-amber-800 text-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0"
                               onClick={() => addMixToCart(mix.id)}
                             >
                               {saveMode ? 'Save' : 'Add'}
@@ -1124,6 +1125,9 @@ const Index = () => {
                                   max={getFlavorMax(variantId)}
                                   step={10}
                                   onValueChange={([val]) => handlePercentageChange(variantId, val)}
+                                  thumbLabel={`${label} share`}
+                                  valueText={`${pct}%`}
+                                  thumbClassName="h-11 w-11 border-4 shadow-md"
                                   className="w-full"
                                 />
                               </div>
@@ -1166,11 +1170,12 @@ const Index = () => {
                   })()}
                   <div className="mb-3 p-3 rounded-md border border-border bg-muted/30 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex flex-col">
+                      {/* The label makes the whole row the switch's target, not just its 24 px. */}
+                      <label htmlFor="add-ice" className="flex min-h-11 flex-1 cursor-pointer flex-col justify-center">
                         <span className="text-sm font-medium text-turbo-text">Add Ice</span>
                         <span className="text-xs text-turbo-muted">Refreshing chill on top of your mix</span>
-                      </div>
-                      <Switch checked={addIce} onCheckedChange={setAddIce} />
+                      </label>
+                      <Switch id="add-ice" checked={addIce} onCheckedChange={setAddIce} />
                     </div>
                     {addIce && (
                       <div>
@@ -1184,6 +1189,9 @@ const Index = () => {
                           max={40}
                           step={10}
                           onValueChange={([val]) => setIcePercentage(val)}
+                          thumbLabel="Ice amount"
+                          valueText={`${icePercentage}%`}
+                          thumbClassName="h-11 w-11 border-4 shadow-md"
                           className="w-full"
                         />
                       </div>
@@ -1235,27 +1243,27 @@ const Index = () => {
           <DialogHeader>
             <DialogTitle>Choose tobacco category</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-turbo-muted">
+          <DialogDescription className="text-sm text-turbo-muted">
             {`Which tobacco should we use for ${recommendedMixes.find(m => m.id === mixDialogId)?.name ?? 'this mix'}?`}
-          </p>
+          </DialogDescription>
           <div className="grid grid-cols-1 gap-2">
             <Button
               variant="outline"
-              className="justify-between border-rose-500"
+              className="h-11 justify-between border-rose-500"
               onClick={() => confirmMixToCart('darkblend')}
             >
               Darkblend <span className="text-xs text-turbo-muted">strong</span>
             </Button>
             <Button
               variant="outline"
-              className="justify-between border-yellow-500"
+              className="h-11 justify-between border-yellow-500"
               onClick={() => confirmMixToCart('mix')}
             >
               Mix <span className="text-xs text-turbo-muted">Darkblend + Virginia</span>
             </Button>
             <Button
               variant="outline"
-              className="justify-between border-emerald-500"
+              className="h-11 justify-between border-emerald-500"
               onClick={() => confirmMixToCart('virginia')}
             >
               Virginia <span className="text-xs text-turbo-muted">mild</span>
