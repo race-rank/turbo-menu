@@ -32,10 +32,12 @@ const MENU = {
   hookahs: [
     { id: 'h-v', name: 'Virginia', price: 85, image: '', isActive: true, createdAt: now, updatedAt: now },
     { id: 'h-d', name: 'Darkblend', price: 95, image: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'h-m', name: 'Mix', price: 90, image: '', isActive: true, createdAt: now, updatedAt: now },
   ],
   tobaccoTypes: [
     { id: 'doc-virginia', name: 'Virginia', description: 'Virginia', type: 'virginia', image: '', strengthRange: { min: 1, max: 3 }, isActive: true, createdAt: now, updatedAt: now },
     { id: 'doc-darkblend', name: 'Darkblend', description: 'Darkblend', type: 'darkblend', image: '', strengthRange: { min: 6, max: 9 }, isActive: true, createdAt: now, updatedAt: now },
+    { id: 'doc-mix', name: 'Mix', description: 'Mix', type: 'mix', image: '', strengthRange: { min: 3, max: 7 }, isActive: true, createdAt: now, updatedAt: now },
   ],
   flavors: [
     { id: 'f-mint', name: 'Menta', image: '', compatibleTobaccoTypes: ['virginia', 'darkblend'], isActive: true, createdAt: now, updatedAt: now },
@@ -516,4 +518,55 @@ it('on phones the cart bar is two rows too: count and total, then the call butto
   // The "Save as favourite?" row stays below, its own row.
   const offer = within(footer()).getByRole('group', { name: 'Save as favourite?' });
   expect(bar.contains(offer)).toBe(false);
+});
+
+it('puts the results straight under the search box; the selection row sits above it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const step3 = section(/^Step 3/);
+  const controls = [...step3.querySelectorAll('button, input')];
+  const at = controls.indexOf(search());
+  expect(controls.indexOf(within(step3).getByRole('button', { name: /Random Mix/ }))).toBeLessThan(at);
+  expect(controls.indexOf(within(step3).getByRole('button', { name: /Clear All/ }))).toBeLessThan(at);
+  expect(controls[at + 1]).toBe(flavourCard(/Menta/));
+});
+
+it('a fourth flavour gets an inline line under the search, not a toast', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  for (const name of ['Menta', 'Struguri', 'Cereale']) pickFlavor(name);
+  pickFlavor('Soc');
+  expect(toast).not.toHaveBeenCalled();
+  const notice = within(section(/^Step 3/)).getByTestId('flavour-limit');
+  expect(notice.getAttribute('role')).toBe('status');
+  expect(notice.textContent).toBe("You've picked 3 flavours. Remove one to change.");
+  expect(flavourCard(/Soc/).getAttribute('aria-pressed')).toBe('false');
+  pickFlavor('Menta');
+  expect(notice.textContent).toBe('');
+});
+
+it('Mix hookah: one line explains the doubled flavours, and the tag reads "on Virginia"', async () => {
+  await renderPage();
+  pickHookah('Mix');
+  const step3 = section(/^Step 3/);
+  expect(step3.textContent).toContain('Mix hookah: pick each flavour on Virginia or Darkblend tobacco.');
+  const onVirginia = within(step3).getAllByRole('button', { name: /Menta/ });
+  expect(onVirginia.map((b) => within(b).getByTestId('variant-tag').textContent).sort()).toEqual(['on Darkblend', 'on Virginia']);
+  cleanup();
+  await renderPage();
+  pickHookah('Virginia');
+  expect(section(/^Step 3/).textContent).not.toContain('Mix hookah:');
+});
+
+it('names the header cart button with its count', async () => {
+  await renderPage();
+  expect(screen.getByRole('button', { name: 'Cart, empty' })).toBeTruthy();
+  buildAndAdd();
+  expect(screen.getByRole('button', { name: 'Cart, 1 item' })).toBeTruthy();
+});
+
+it('keeps user-facing copy on "flavours"', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  expect(document.body.textContent).not.toMatch(/flavor/i);
 });

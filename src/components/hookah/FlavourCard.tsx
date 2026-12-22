@@ -6,8 +6,8 @@ interface FlavourCardProps {
   flavor: { name: string; nameEn?: string; image: string };
   /** 0-based pick order, or -1 when not picked. */
   position: number;
-  /** Mix hookahs only: which tobacco this variant of the flavour goes with. */
-  variantBadge?: 'virginia' | 'darkblend' | 'cigarleaf';
+  /** Mix hookahs only: which tobacco this variant of the flavour goes with ("on Virginia"). */
+  variant?: { type: 'virginia' | 'darkblend' | 'cigarleaf'; label: string };
   onToggle: () => void;
 }
 
@@ -16,7 +16,7 @@ interface FlavourCardProps {
  * it had about 76 px and showed "Cerea…" at 125% text. Under the photo it has
  * the card's full width, and wraps to 2 lines before it clamps.
  */
-export const FlavourCard: React.FC<FlavourCardProps> = ({ flavor, position, variantBadge, onToggle }) => {
+export const FlavourCard: React.FC<FlavourCardProps> = ({ flavor, position, variant, onToggle }) => {
   const { primary, secondary } = flavorLabels(flavor);
   const isSelected = position >= 0;
   return (
@@ -47,12 +47,12 @@ export const FlavourCard: React.FC<FlavourCardProps> = ({ flavor, position, vari
         {secondary && (
           <span className="block w-full break-words text-xs leading-tight text-turbo-muted line-clamp-2">{secondary}</span>
         )}
-        {variantBadge && (
-          <span className={cn(
-            'mt-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-white',
-            variantBadge === 'virginia' ? 'bg-amber-700' : 'bg-purple-700',
+        {variant && (
+          <span data-testid="variant-tag" className={cn(
+            'mt-1 rounded px-1.5 py-0.5 text-xs font-semibold text-white',
+            variant.type === 'virginia' ? 'bg-amber-700' : 'bg-purple-700',
           )}>
-            {variantBadge.toUpperCase()}
+            {variant.label}
           </span>
         )}
       </span>
