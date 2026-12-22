@@ -150,7 +150,9 @@ it('shows the tobacco and its strength label on a custom hookah line', () => {
       </MemoryRouter>
     </CartProvider>,
   );
-  expect(screen.getByText('Tobacco: Virginia · Strong')).toBeTruthy();
+  // The hookah is named after its tobacco: one line, not "Hookah: Virginia / Tobacco: Virginia".
+  expect(screen.getByText('Virginia · Strong')).toBeTruthy();
+  expect(screen.queryByText(/^Hookah:/)).toBeNull();
 });
 
 it('pads the page end by the bottom bar plus the live order card, so Submit is never covered', () => {

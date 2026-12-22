@@ -25,3 +25,17 @@ export const tobaccoDisplayName = (
   type: TobaccoKind,
   tobaccoTypes: ReadonlyArray<{ type: TobaccoKind; name?: string }>,
 ): string => tobaccoTypes.find((t) => t.type === type)?.name?.trim() || TYPE_NAMES[type];
+
+/**
+ * The hookah and tobacco lines of a custom cart item. Hookahs are mostly named
+ * after their tobacco, which read "Hookah: Darkblend / Tobacco: Darkblend ·
+ * Standard"; then one line, "Darkblend · Standard".
+ */
+export const hookahLines = (item: { hookah?: string; tobaccoType?: TobaccoKind; strengthLabel?: string }): string[] => {
+  const hookah = item.hookah?.trim() ?? '';
+  const strength = item.strengthLabel ? ` · ${item.strengthLabel}` : '';
+  if (!item.tobaccoType) return hookah ? [`Hookah: ${hookah}`] : [];
+  const tobacco = tobaccoDisplayName(item.tobaccoType, []);
+  if (!hookah || hookah.toLowerCase() === tobacco.toLowerCase()) return [`${tobacco}${strength}`];
+  return [`Hookah: ${hookah}`, `Tobacco: ${tobacco}${strength}`];
+};
