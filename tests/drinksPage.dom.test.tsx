@@ -537,3 +537,9 @@ it('popular drinks carry the Popular tag wherever they appear', () => {
   const dialog = screen.getByRole('dialog');
   expect(within(within(dialog).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Popular', 'Alcohol-free']);
 });
+
+it('has no shisha master call: it belongs to the shisha menu only', () => {
+  renderPage();
+  expect(screen.queryByRole('button', { name: /shisha master/i })).toBeNull();
+  expect(screen.queryByText(/shisha master/i)).toBeNull();
+});

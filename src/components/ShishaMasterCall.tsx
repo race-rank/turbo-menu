@@ -15,6 +15,8 @@ interface ShishaMasterCallProps {
    * inline: the line in the expanded order card (coals or help).
    */
   variant: 'card' | 'compact' | 'inline';
+  /** compact only: on phones show the bell alone (the name stays for screen readers). */
+  tight?: boolean;
   className?: string;
 }
 
@@ -22,7 +24,7 @@ const Icon: React.FC<{ calling: boolean }> = ({ calling }) => (calling
   ? <Loader2 data-testid="spinner" className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
   : <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />);
 
-export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, className }) => {
+export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tight = false, className }) => {
   const { active, state, calledAt, now, tableLabel, canCancel, cancelling, call, cancel } = useShishaMasterCall();
   // The order card is app-wide; the call belongs to the shisha menu only.
   if (variant === 'inline' && !active) return null;
@@ -35,7 +37,7 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, cla
         <div className={cn('flex shrink-0 items-center gap-1', className)}>
           <div className="flex min-h-11 items-center gap-1.5 rounded-md border border-amber-400/60 px-2 text-amber-400">
             <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="flex flex-col leading-tight">
+            <span className={cn('flex flex-col leading-tight', tight && 'max-sm:sr-only')}>
               <span className="text-xs font-semibold">Coming</span>
               <span className="text-[11px] text-turbo-muted whitespace-nowrap">{calledAgo(calledAt, now).replace('Called ', '')}</span>
             </span>
@@ -58,14 +60,14 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, cla
     return (
       <Button
         variant="outline"
-        className={cn('h-11 shrink-0 gap-1.5 px-3', className)}
+        className={cn('h-11 shrink-0 gap-1.5 px-3', tight && 'max-sm:w-11 max-sm:px-0', className)}
         aria-label={CALL}
         aria-busy={calling}
         disabled={calling}
         onClick={() => { void call(); }}
       >
         <Icon calling={calling} />
-        <span className="whitespace-nowrap">Shisha master</span>
+        <span className={cn('whitespace-nowrap', tight && 'max-sm:sr-only')}>Shisha master</span>
       </Button>
     );
   }

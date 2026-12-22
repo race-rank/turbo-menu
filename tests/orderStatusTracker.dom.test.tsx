@@ -14,7 +14,15 @@ globalThis.ResizeObserver = class {
 
 const tracking = { activeOrders: [] as unknown[], removeOrder: vi.fn() };
 vi.mock('../src/contexts/OrderTrackingContext', () => ({ useOrderTracking: () => tracking }));
+const watchTableCall = vi.fn(() => () => {});
+vi.mock('../src/services/waiterCallService', () => ({
+  callWaiter: vi.fn(), dismissCall: vi.fn(), getTableCall: vi.fn(),
+  watchTableCall: (...a: unknown[]) => watchTableCall(...(a as [])),
+}));
+vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+vi.mock('../src/contexts/TableContext', () => ({ useTable: () => ({ table: '/table-5' }) }));
 const { OrderStatusTracker } = await import('../src/components/OrderStatusTracker');
+const { ShishaMasterCallProvider, useShishaMenuPresence } = await import('../src/contexts/ShishaMasterCallContext');
 
 const ORDER = {
   orderId: 'abcdef123456', status: 'pending', timestamp: 1, total: 17,
@@ -73,4 +81,31 @@ it('collapses several live orders into one card that expands on tap', () => {
   expect(screen.getByText('Order #ABCDEF12')).toBeTruthy();
   expect(screen.getByText('Order #ZZZZZZ99')).toBeTruthy();
   within(screen.getByTestId('order-status-tracker')).getAllByRole('button', { name: 'Dismiss order' });
+});
+
+const ShishaMenu = () => { useShishaMenuPresence(); return null; };
+const renderWithCall = (menu: boolean) => render(
+  <ShishaMasterCallProvider>
+    <MemoryRouter initialEntries={['/table-5']}>
+      {menu && <ShishaMenu />}
+      <OrderStatusTracker />
+    </MemoryRouter>
+  </ShishaMasterCallProvider>,
+);
+
+it('on the shisha menu, the expanded order card offers "Need coals or help? Call the shisha master"', () => {
+  tracking.activeOrders = [ORDER];
+  renderWithCall(true);
+  expect(screen.queryByText('Need coals or help?')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Show order details' }));
+  expect(screen.getByText('Need coals or help?')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Call the shisha master' }).className).toContain('h-11');
+});
+
+it('elsewhere (drinks), the order card has no shisha master line', () => {
+  tracking.activeOrders = [ORDER];
+  renderWithCall(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Show order details' }));
+  expect(screen.queryByText('Need coals or help?')).toBeNull();
+  expect(watchTableCall).not.toHaveBeenCalled();
 });

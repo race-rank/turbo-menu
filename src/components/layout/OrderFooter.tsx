@@ -35,9 +35,15 @@ interface OrderFooterProps {
   focusCartToken?: number;
   /** "Save as favourite?" under the cart summary, inline (never a modal). */
   saveOffer?: { onSave: () => void; onDismiss: () => void } | null;
+  /**
+   * A control at the left of the bar (the hookah page's "Shisha master"). With
+   * it the bar always shows, even with an empty cart. `tight` is true while
+   * the build summary shares the bar, so the control can shrink on phones.
+   */
+  leading?: (tight: boolean) => React.ReactNode;
 }
 
-export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, saveMode = false, focusCartToken = 0, saveOffer = null }) => {
+export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, saveMode = false, focusCartToken = 0, saveOffer = null, leading }) => {
   const navigate = useNavigate();
   const { state, getItemCount } = useCart();
 
@@ -89,7 +95,19 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
     </div>
   );
 
-  if (!hasBuild && itemCount === 0 && !primaryAction) return null;
+  // Its own clicks never reach the build bar's jump-to-summary.
+  const lead = (tight: boolean) => leading && (
+    <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{leading(tight)}</div>
+  );
+
+  if (!hasBuild && itemCount === 0 && !primaryAction) {
+    if (!leading) return null;
+    return (
+      <StickyFooter>
+        <div className="flex items-center gap-3">{lead(false)}</div>
+      </StickyFooter>
+    );
+  }
 
   if (hasBuild && build) {
     return (
@@ -98,6 +116,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           className={`flex items-center justify-between gap-3 ${build.onJump ? 'cursor-pointer' : ''}`}
           onClick={build.onJump}
         >
+          {lead(true)}
           <div className="flex-1 min-w-0 text-xs">
             <div className="flex items-center gap-2 text-turbo-muted truncate">
               {build.hookahName && <span className="text-turbo-text font-medium truncate">{build.hookahName}</span>}
@@ -154,7 +173,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           data-bump={bump ? 'true' : 'false'}
           className="flex items-center justify-between gap-3"
         >
-          {summary}
+          <div className="flex min-w-0 items-center gap-3">{lead(false)}{summary}</div>
           <Button
             size="sm"
             className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5 whitespace-nowrap"
@@ -175,7 +194,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
         data-bump={bump ? 'true' : 'false'}
         className="flex items-center justify-between gap-3"
       >
-        {summary}
+        <div className="flex min-w-0 items-center gap-3">{lead(false)}{summary}</div>
         <Button
           ref={viewCartRef}
           size="sm"
