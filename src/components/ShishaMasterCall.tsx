@@ -15,7 +15,11 @@ interface ShishaMasterCallProps {
    * inline: the line in the expanded order card (coals or help).
    */
   variant: 'card' | 'compact' | 'inline';
-  /** compact only: on phones show the bell alone (the name stays for screen readers). */
+  /**
+   * compact only, for the build bar: no Cancel there (the help card and the
+   * order card keep it), and on the narrowest phones the bell alone (the name
+   * stays for screen readers).
+   */
   tight?: boolean;
   className?: string;
 }
@@ -37,12 +41,12 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tig
         <div className={cn('flex shrink-0 items-center gap-1', className)}>
           <div className="flex min-h-11 items-center gap-1.5 rounded-md border border-amber-400/60 px-2 text-amber-400">
             <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className={cn('flex flex-col leading-tight', tight && 'max-sm:sr-only')}>
+            <span className={cn('flex flex-col leading-tight', tight && 'max-[379px]:sr-only')}>
               <span className="text-xs font-semibold">Coming</span>
               <span className="text-[11px] text-turbo-muted whitespace-nowrap">{calledAgo(calledAt, now).replace('Called ', '')}</span>
             </span>
           </div>
-          {canCancel && (
+          {canCancel && !tight && (
             <Button
               variant="ghost"
               size="icon"
@@ -60,14 +64,14 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tig
     return (
       <Button
         variant="outline"
-        className={cn('h-11 shrink-0 gap-1.5 px-3', tight && 'max-sm:w-11 max-sm:px-0', className)}
+        className={cn('h-11 shrink-0 gap-1.5 px-3', tight && 'max-[379px]:w-11 max-[379px]:px-0', className)}
         aria-label={CALL}
         aria-busy={calling}
         disabled={calling}
         onClick={() => { void call(); }}
       >
         <Icon calling={calling} />
-        <span className={cn('whitespace-nowrap', tight && 'max-sm:sr-only')}>Shisha master</span>
+        <span className={cn('whitespace-nowrap', tight && 'max-[379px]:sr-only')}>Shisha master</span>
       </Button>
     );
   }

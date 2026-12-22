@@ -360,3 +360,34 @@ it('save mode offers no shisha master call and watches nothing', async () => {
   expect(screen.queryByTestId('shisha-master-card')).toBeNull();
   expect(waiter.watch).not.toHaveBeenCalled();
 });
+
+it('on phones the build bar is two rows: the summary, then the call button, price and Add', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  const summary = within(footer()).getByTestId('build-summary');
+  const actions = within(footer()).getByTestId('build-actions');
+  // Row 1 first, full width; row 2 after it.
+  expect(summary.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(summary.parentElement!.className).toMatch(/(^|\s)flex-col(\s|$)/);
+  expect(summary.parentElement!.className).toContain('sm:flex-row');
+  expect(within(summary).queryAllByRole('button')).toHaveLength(0);
+  expect(summary.textContent).toContain('Virginia');
+  // Chips wrap and stay inside the row instead of overflowing onto the price.
+  const chip = within(summary).getByText(/Menta/).closest('span[class*="rounded-full"]')!;
+  expect(chip.className).toContain('max-w-full');
+  const row2 = within(actions).getAllByRole('button');
+  expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
+  expect(row2[row2.length - 1].textContent).toBe('Add to Cart');
+  expect(within(actions).getByTestId('build-price')).toBeTruthy();
+});
+
+it('a called shisha master shows in the build bar without a Cancel; the help card keeps it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.click(within(footer()).getByRole('button', { name: CALL }));
+  await act(async () => {});
+  expect(within(footer()).getByText('Coming')).toBeTruthy();
+  expect(within(footer()).queryByRole('button', { name: /cancel/i })).toBeNull();
+  expect(within(screen.getByTestId('shisha-master-card')).getByRole('button', { name: /cancel/i })).toBeTruthy();
+});

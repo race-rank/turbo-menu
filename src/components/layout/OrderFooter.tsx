@@ -44,8 +44,8 @@ interface OrderFooterProps {
 }
 
 // The leading control's clicks never reach the build bar's jump-to-summary.
-const LeadSlot: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{children}</div>
+const LeadSlot: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
+  <div className={`shrink-0 ${className ?? ''}`} onClick={(e) => e.stopPropagation()}>{children}</div>
 );
 
 export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, saveMode = false, focusCartToken = 0, saveOffer = null, leading }) => {
@@ -112,13 +112,20 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   if (hasBuild && build) {
     return (
       <StickyFooter>
+        {/*
+          Phones: two rows, so the summary gets the full width and its chips
+          can wrap without running into the price. Row 1 the summary; row 2
+          the shisha master on the left, price and Add on the right. From
+          sm up the actions wrapper dissolves (contents) into one row:
+          shisha master, summary, price and Add.
+        */}
         <div
-          className={`flex items-center justify-between gap-3 ${build.onJump ? 'cursor-pointer' : ''}`}
+          data-testid="build-bar"
+          className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 ${build.onJump ? 'cursor-pointer' : ''}`}
           onClick={build.onJump}
         >
-          {leading && <LeadSlot>{leading(true)}</LeadSlot>}
-          <div className="flex-1 min-w-0 text-xs">
-            <div className="flex items-center gap-2 text-turbo-muted truncate">
+          <div data-testid="build-summary" className="min-w-0 text-xs sm:order-2 sm:flex-1">
+            <div className="flex min-w-0 items-center gap-2 text-turbo-muted">
               {build.hookahName && <span className="text-turbo-text font-medium truncate">{build.hookahName}</span>}
               {build.hookahName && build.tobaccoLabel && <span>·</span>}
               {build.tobaccoLabel && <span className="truncate">{build.tobaccoLabel}</span>}
@@ -128,14 +135,14 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
                 {build.flavors.map((f) => (
                   <span
                     key={f.id}
-                    className="px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 text-[11px] font-medium inline-flex items-center gap-1"
+                    className="max-w-full min-w-0 px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 text-[11px] font-medium inline-flex items-center gap-1"
                     onClick={(e) => {
                       e.stopPropagation();
                       build.onRemoveFlavor?.(f.id);
                     }}
                   >
-                    <span>{`${f.name}${typeof f.percentage === 'number' ? ` ${f.percentage}%` : ''}`}</span>
-                    {build.onRemoveFlavor && <X className="h-3 w-3" />}
+                    <span className="truncate">{`${f.name}${typeof f.percentage === 'number' ? ` ${f.percentage}%` : ''}`}</span>
+                    {build.onRemoveFlavor && <X className="h-3 w-3 shrink-0" />}
                   </span>
                 ))}
               </div>
@@ -143,22 +150,25 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
               <div className="text-turbo-muted mt-1">{`Pick up to ${build.flavorMax} flavors`}</div>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {typeof build.price === 'number' && !saveMode && (
-              <span data-testid="build-price" className="text-sm font-bold text-amber-400 whitespace-nowrap">
-                {formatLei(build.price)}
-              </span>
-            )}
-            <Button
-              className="h-11 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 whitespace-nowrap"
-              onClick={(e) => {
-                e.stopPropagation();
-                build.onAdd();
-              }}
-              disabled={!build.complete}
-            >
-              {saveMode ? 'Save to favourites' : 'Add to Cart'}
-            </Button>
+          <div data-testid="build-actions" className="flex items-center justify-between gap-2 sm:contents">
+            {leading && <LeadSlot className="sm:order-1">{leading(true)}</LeadSlot>}
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0">
+              {typeof build.price === 'number' && !saveMode && (
+                <span data-testid="build-price" className="text-sm font-bold text-amber-400 whitespace-nowrap">
+                  {formatLei(build.price)}
+                </span>
+              )}
+              <Button
+                className="h-11 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 whitespace-nowrap"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  build.onAdd();
+                }}
+                disabled={!build.complete}
+              >
+                {saveMode ? 'Save to favourites' : 'Add to Cart'}
+              </Button>
+            </div>
           </div>
         </div>
       </StickyFooter>
