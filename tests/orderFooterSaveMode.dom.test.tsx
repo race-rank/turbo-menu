@@ -87,6 +87,15 @@ describe('cart bar bump', () => {
   );
   const bumping = () => screen.getByTestId('cart-bar').getAttribute('data-bump');
 
+  it('never wraps the count or the total (large text on narrow phones)', () => {
+    renderBar();
+    act(() => add());
+    act(() => add());
+    expect(screen.getByText('2 items').className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(screen.getByText('20 Lei').className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(screen.getByRole('button', { name: 'View Cart' }).className).toMatch(/\bwhitespace-nowrap\b/);
+  });
+
   it('says "1 item", bumps when the count goes up, and clears after the pulse', () => {
     vi.useFakeTimers();
     renderBar();

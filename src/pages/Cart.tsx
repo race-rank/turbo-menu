@@ -13,6 +13,7 @@ import { shareWhatImSmoking } from '@/services/nowSmokingService';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { OrderPlacedOverlay } from '@/components/OrderPlacedOverlay';
 import { formatLei } from '@/services/drinkCart';
+import { lineTotal } from '@/services/orderItemLine';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -244,6 +245,9 @@ const Cart = () => {
                           </div>
                         )}
                         <p className="text-amber-400 font-bold mt-2">{formatLei(item.price)}</p>
+                        {item.quantity > 1 && (
+                          <p className="text-sm text-turbo-muted">{`${item.quantity} × ${formatLei(item.price)} = ${formatLei(lineTotal(item))}`}</p>
+                        )}
                       </div>
                       <div className="ml-auto flex items-center gap-2">
                         <Button variant="outline" size="icon" className="h-11 w-11" aria-label={`One less ${item.name}`}

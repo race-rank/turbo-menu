@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Clock, CheckCircle2, Coffee, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,9 +13,28 @@ export const OrderStatusTracker: React.FC = () => {
   const { activeOrders, removeOrder } = useOrderTracking();
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const location = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
 
   // Save mode orders nothing, so an order card there would only confuse.
-  if (activeOrders.length === 0 || isSaveFavoriteMode(location.pathname)) return null;
+  const visible = activeOrders.length > 0 && !isSaveFavoriteMode(location.pathname);
+
+  // Publishes the card stack's height as --order-tracker-h, so a page can pad
+  // its bottom and the end of the menu is not hidden behind the cards.
+  useEffect(() => {
+    const el = ref.current;
+    if (!visible || !el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty('--order-tracker-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--order-tracker-h');
+    };
+  }, [visible]);
+
+  if (!visible) return null;
   
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -65,7 +84,7 @@ export const OrderStatusTracker: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 pb-4 px-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto">
+    <div ref={ref} data-testid="order-status-tracker" className="fixed bottom-0 left-0 right-0 z-50 pb-4 px-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto">
       {activeOrders.map(order => (
         <Card 
           key={order.orderId}

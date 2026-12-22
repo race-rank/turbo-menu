@@ -23,6 +23,28 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
 Element.prototype.scrollIntoView = vi.fn();
 // The cart footer (StickyFooter) watches the page size.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+window.requestAnimationFrame = ((cb: FrameRequestCallback) => { cb(0); return 0; }) as typeof window.requestAnimationFrame;
+
+// IntersectionObserver: tests decide what is on screen.
+class FakeIO {
+  static all: FakeIO[] = [];
+  readonly targets = new Set<Element>();
+  constructor(readonly callback: IntersectionObserverCallback) { FakeIO.all.push(this); }
+  observe(el: Element) { this.targets.add(el); }
+  unobserve(el: Element) { this.targets.delete(el); }
+  disconnect() { this.targets.clear(); }
+  takeRecords() { return []; }
+}
+globalThis.IntersectionObserver = FakeIO as unknown as typeof IntersectionObserver;
+/** Tells every live observer watching `el` whether it now intersects. */
+const intersect = (el: Element, isIntersecting: boolean) => act(() => {
+  for (const io of FakeIO.all) {
+    if (io.targets.has(el)) {
+      io.callback([{ target: el, isIntersecting } as unknown as IntersectionObserverEntry], io as unknown as IntersectionObserver);
+    }
+  }
+});
 
 const drink = (productId: number, name: string, priceLei: number, categoryId: number, categoryName: string): Drink => ({
   productId, name, description: `${name} description`, priceLei, image: null, categoryId, categoryName,
@@ -32,7 +54,7 @@ const MENU: DrinksMenu = {
   fetchedAtMs: 1,
   categories: [
     { id: 10, name: 'Cocktails', drinks: [drink(1, 'Bailey’s Dream', 32, 10, 'Cocktails')] },
-    { id: 20, name: 'Răcoritoare', drinks: [drink(2, 'Cola', 12.5, 20, 'Răcoritoare'), drink(3, 'Fanta', 12, 20, 'Răcoritoare')] },
+    { id: 20, name: 'Răcoritoare', drinks: [drink(2, 'Cola', 12.5, 20, 'Răcoritoare'), drink(3, 'Fanta', 12, 20, 'Răcoritoare'), drink(4, 'Aqua Carpatica Plata (750 ml)', 9, 20, 'Răcoritoare')] },
   ],
 };
 
@@ -69,17 +91,177 @@ beforeEach(() => {
   hookState.status = 'ready';
   hookState.retry = vi.fn();
 });
-afterEach(() => { cleanup(); localStorage.clear(); vi.mocked(toast).mockClear(); });
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.mocked(toast).mockClear();
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  vi.mocked(window.scrollTo).mockClear();
+  FakeIO.all = [];
+});
 
-it('renders a chip and a section per category, with prices', () => {
+const tiles = () => screen.getByRole('navigation', { name: 'Drink categories' });
+const pickerButton = () => screen.queryByRole('button', { name: /, change category$/ });
+
+it('renders a tile and a section per category, with prices', () => {
   renderPage();
-  const chips = screen.getByRole('navigation', { name: /drink categories/i });
-  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails', 'Răcoritoare']);
+  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Răcoritoare3 drinks']);
   expect(screen.getByRole('heading', { level: 2, name: 'Răcoritoare' })).toBeTruthy();
   expect(within(card('Cola')).getByText('12,50 Lei')).toBeTruthy();
   expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
-  fireEvent.click(within(chips).getByRole('button', { name: 'Răcoritoare' }));
-  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+it('has no horizontally scrolling chip row', () => {
+  const { container } = renderPage();
+  expect(container.querySelector('.overflow-x-auto')).toBeNull();
+});
+
+it('a tile jumps to its section', () => {
+  renderPage();
+  fireEvent.click(within(tiles()).getByRole('button', { name: /Răcoritoare/ }));
+  const section = screen.getByRole('region', { name: 'Răcoritoare' });
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
+});
+
+it('the picker bar appears only once the tiles leave the screen', () => {
+  renderPage();
+  expect(pickerButton()).toBeNull();
+  intersect(tiles(), false);
+  const button = pickerButton()!;
+  expect(button.textContent).toBe('Cocktails');
+  expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(button.className).toMatch(/\bmin-h-11\b/);
+  expect(screen.getByRole('button', { name: 'Go to search' }).className).toMatch(/\bh-11\b/);
+  intersect(tiles(), true);
+  expect(pickerButton()).toBeNull();
+});
+
+it('the scroll-spy names the current section and marks it in the sheet', () => {
+  renderPage();
+  intersect(tiles(), false);
+  intersect(screen.getByRole('region', { name: 'Răcoritoare' }), true);
+  expect(pickerButton()!.textContent).toBe('Răcoritoare');
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  expect(within(sheet).getByRole('button', { name: /^Răcoritoare/ }).getAttribute('aria-current')).toBe('true');
+  expect(within(sheet).getByRole('button', { name: /^Cocktails/ }).getAttribute('aria-current')).toBeNull();
+});
+
+it('picking a category in the sheet closes it and jumps there', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  fireEvent.click(within(sheet).getByRole('button', { name: /^Răcoritoare/ }));
+  expect(sheet.getAttribute('data-state')).toBe('closed');
+  const section = screen.getByRole('region', { name: 'Răcoritoare', hidden: true });
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
+  expect(pickerButton() ?? screen.getByRole('button', { name: /, change category$/, hidden: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Răcoritoare');
+});
+
+it('"All categories" goes back to the tiles', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Categories' })).getByRole('button', { name: 'All categories' }));
+  expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+});
+
+const searchBox = () => screen.getByRole('searchbox', { name: 'Search drinks' });
+const typeSearch = (q: string) => fireEvent.change(searchBox(), { target: { value: q } });
+
+it('the search field sits above the tiles', () => {
+  renderPage();
+  const box = searchBox();
+  expect(box.compareDocumentPosition(tiles()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('search shows one flat list with category labels and hides the sections', () => {
+  renderPage();
+  typeSearch('a');
+  expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Drink categories' })).toBeNull();
+  const results = screen.getByRole('list', { name: 'Search results' });
+  expect(within(results).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
+    'Bailey’s Dream', 'Cola', 'Fanta', 'Aqua Carpatica Plata (750 ml)',
+  ]);
+  expect(within(card('Cola')).getByText('Răcoritoare')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('4 drinks found');
+});
+
+it('search ignores case and diacritics and needs every word', () => {
+  renderPage();
+  typeSearch('RACORITOARE fan');
+  expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Fanta']);
+  expect(screen.getByRole('status').textContent).toBe('1 drink found');
+});
+
+it('search with no match says so and offers Clear search', () => {
+  renderPage();
+  typeSearch('zzz');
+  expect(screen.getByText('No drinks match “zzz”')).toBeTruthy();
+  const clears = screen.getAllByRole('button', { name: 'Clear search' });
+  for (const b of clears) expect(b.className).toMatch(/\bh-11\b|\bmin-h-11\b/);
+  fireEvent.click(clears[clears.length - 1]);
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+  expect(document.activeElement).toBe(searchBox());
+  expect(tiles()).toBeTruthy();
+});
+
+it('the ✕ appears only with a query and clears it; Escape clears too', () => {
+  renderPage();
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
+  typeSearch('cola');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+  typeSearch('cola');
+  fireEvent.keyDown(searchBox(), { key: 'Escape' });
+  expect((searchBox() as HTMLInputElement).value).toBe('');
+});
+
+it('adding from search results works and keeps the results', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  typeSearch('cola');
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(qty('Cola')).toBe('1');
+  expect(screen.getByRole('list', { name: 'Search results' })).toBeTruthy();
+});
+
+it('the picker bar hides while searching; its search button goes back up to the field', () => {
+  renderPage();
+  intersect(tiles(), false);
+  fireEvent.click(screen.getByRole('button', { name: 'Go to search' }));
+  expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  expect(document.activeElement).toBe(searchBox());
+  typeSearch('cola');
+  expect(pickerButton()).toBeNull();
+});
+
+it('shows each drink as a row with its full name and the size on its own line', () => {
+  renderPage();
+  const row = card('Aqua Carpatica Plata (750 ml)');
+  expect(within(row).getByRole('heading', { level: 3 }).textContent).toBe('Aqua Carpatica Plata');
+  expect(within(row).getByText('750 ml')).toBeTruthy();
+  expect(within(row).getByText('9 Lei')).toBeTruthy();
+});
+
+it('a row in the cart has the amber outline', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  expect(card('Cola').className).not.toMatch(/border-amber-500/);
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(card('Cola').className).toMatch(/border-amber-500/);
+});
+
+it('tapping a row opens its details; Add does not', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(sheetOpen()).toBe(false);
+  fireEvent.click(card('Fanta'));
+  expect(sheetOpen()).toBe(true);
 });
 
 it('Add with a table turns into a stepper that counts up and down', () => {
@@ -121,22 +303,71 @@ it('opens the details with the nutrition table', () => {
   expect(within(dialog).getByText('0 g')).toBeTruthy();
 });
 
-it('the details dialog has one 44 px Close button', () => {
-  // The CSS Tailwind generates for the arbitrary variant that hides the
-  // default 16 px close, so jsdom applies it to the accessibility tree.
-  const style = document.createElement('style');
-  style.textContent = '.\\[\\&\\>button\\.absolute\\]\\:hidden>button.absolute{display:none}';
-  document.head.appendChild(style);
-  try {
-    renderPage();
-    fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
-    const closes = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' });
-    expect(closes).toHaveLength(1);
-    expect(closes[0].className).toContain('h-11');
-    expect(closes[0].className).toContain('w-11');
-  } finally {
-    style.remove();
-  }
+it('the details sheet has one 44 px Close button', () => {
+  renderPage();
+  fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
+  const closes = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' });
+  expect(closes).toHaveLength(1);
+  expect(closes[0].className).toContain('h-11');
+  expect(closes[0].className).toContain('w-11');
+});
+
+it('the details sheet shows the name without its size, the size line and the price', () => {
+  renderPage();
+  fireEvent.click(card('Aqua Carpatica Plata (750 ml)'));
+  const sheet = screen.getByRole('dialog');
+  expect(within(sheet).getByRole('heading', { name: 'Aqua Carpatica Plata' })).toBeTruthy();
+  expect(within(sheet).getByText('750 ml')).toBeTruthy();
+  expect(within(sheet).getByText('9 Lei')).toBeTruthy();
+});
+
+/** vaul keeps a closed sheet mounted for its exit animation, so look at its state. */
+const sheetOpen = () => screen.queryAllByRole('dialog', { hidden: true }).some((d) => d.getAttribute('data-state') === 'open');
+/** Waits for jsdom's async history traversal to fire popstate. */
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+it('opening the sheet pushes #drink-<id>, and the back gesture closes it', async () => {
+  renderPage();
+  const before = window.history.length;
+  fireEvent.click(card('Fanta'));
+  expect(window.location.hash).toBe('#drink-3');
+  expect(window.history.length).toBe(before + 1);
+  await act(async () => { window.history.back(); });
+  await settle();
+  expect(sheetOpen()).toBe(false);
+  expect(window.location.hash).toBe('');
+});
+
+it('closing the sheet with Close pops its history entry', async () => {
+  renderPage();
+  fireEvent.click(card('Fanta'));
+  expect(window.location.hash).toBe('#drink-3');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  await settle();
+  expect(sheetOpen()).toBe(false);
+  expect(window.location.hash).toBe('');
+  // A second open/close still works. (jsdom never ends the exit animation,
+  // so the page behind stays aria-hidden here.)
+  fireEvent.click(screen.getByRole('article', { name: 'Cola', hidden: true }));
+  expect(window.location.hash).toBe('#drink-2');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  await settle();
+  expect(window.location.hash).toBe('');
+});
+
+it('the sheet stepper adds the drink', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  fireEvent.click(card('Fanta'));
+  const sheet = screen.getByRole('dialog');
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Add Fanta' }));
+  expect(within(sheet).getByRole('button', { name: 'One more Fanta' })).toBeTruthy();
+  expect(within(sheet).getByText('1')).toBeTruthy();
+});
+
+it('pads its bottom to clear the live order card', () => {
+  const { container } = renderPage();
+  expect((container.firstElementChild as HTMLElement).className).toContain('var(--order-tracker-h,0px)');
 });
 
 it('shows skeletons while loading', () => {
@@ -201,7 +432,7 @@ it('uses 44px targets and AA colours for Add and the stepper', () => {
   const more = within(card('Cola')).getByRole('button', { name: 'One more Cola' });
   expect(more.className).toMatch(/\bh-11\b/);
   expect(more.className).toMatch(/\bw-11\b/);
-  for (const chip of within(screen.getByRole('navigation', { name: 'Drink categories' })).getAllByRole('button')) {
-    expect(chip.className).toMatch(/\bmin-h-11\b/);
+  for (const tile of within(tiles()).getAllByRole('button')) {
+    expect(tile.className).toMatch(/\bh-24\b/);
   }
 });
