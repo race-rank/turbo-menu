@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -9,7 +9,7 @@ import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { DrinkRow } from '@/components/drinks/DrinkRow';
-import { DrinkDetailsDialog } from '@/components/drinks/DrinkDetailsDialog';
+import { DrinkDetailsSheet } from '@/components/drinks/DrinkDetailsSheet';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { useDrinksMenu } from '@/hooks/useDrinksMenu';
@@ -60,6 +60,38 @@ const Drinks = () => {
   const { christmas } = useSeasonalTheme();
   const { menu, status, retry } = useDrinksMenu();
   const [openDrink, setOpenDrink] = useState<Drink | null>(null);
+
+  // The details sheet owns a history entry (#drink-<id>), so the phone's back
+  // gesture closes it instead of leaving the menu. The router's state is kept
+  // in the entry; only the hash changes, so the route stays put.
+  const sheetEntry = useRef(false);
+  useEffect(() => {
+    if (window.location.hash.startsWith('#drink-')) {
+      // A reload with the sheet open: drop the stale hash.
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+    const onPop = () => {
+      if (!sheetEntry.current) return;
+      sheetEntry.current = false;
+      setOpenDrink(null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const openDetails = (drink: Drink) => {
+    if (!sheetEntry.current) {
+      window.history.pushState(window.history.state, '', `#drink-${drink.productId}`);
+      sheetEntry.current = true;
+    }
+    setOpenDrink(drink);
+  };
+  const closeDetails = () => {
+    setOpenDrink(null);
+    if (sheetEntry.current) {
+      sheetEntry.current = false;
+      window.history.back();
+    }
+  };
 
   const cartItemCount = getItemCount();
   const quantityOf = (drink: Drink) =>
@@ -160,7 +192,7 @@ const Drinks = () => {
                     quantity={quantityOf(drink)}
                     onAdd={() => addDrink(drink)}
                     onRemove={() => removeDrink(drink)}
-                    onOpen={() => setOpenDrink(drink)}
+                    onOpen={() => openDetails(drink)}
                   />
                 ))}
               </div>
@@ -169,12 +201,12 @@ const Drinks = () => {
         </div>
       </main>
       <OrderFooter />
-      <DrinkDetailsDialog
+      <DrinkDetailsSheet
         drink={openDrink}
         quantity={openDrink ? quantityOf(openDrink) : 0}
         onAdd={() => openDrink && addDrink(openDrink)}
         onRemove={() => openDrink && removeDrink(openDrink)}
-        onClose={() => setOpenDrink(null)}
+        onClose={closeDetails}
       />
     </div>
   );

@@ -102,9 +102,9 @@ it('tapping a row opens its details; Add does not', () => {
   localStorage.setItem('turbo-table', '/table-4');
   renderPage();
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(sheetOpen()).toBe(false);
   fireEvent.click(card('Fanta'));
-  expect(screen.getByRole('dialog')).toBeTruthy();
+  expect(sheetOpen()).toBe(true);
 });
 
 it('Add with a table turns into a stepper that counts up and down', () => {
@@ -146,22 +146,66 @@ it('opens the details with the nutrition table', () => {
   expect(within(dialog).getByText('0 g')).toBeTruthy();
 });
 
-it('the details dialog has one 44 px Close button', () => {
-  // The CSS Tailwind generates for the arbitrary variant that hides the
-  // default 16 px close, so jsdom applies it to the accessibility tree.
-  const style = document.createElement('style');
-  style.textContent = '.\\[\\&\\>button\\.absolute\\]\\:hidden>button.absolute{display:none}';
-  document.head.appendChild(style);
-  try {
-    renderPage();
-    fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
-    const closes = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' });
-    expect(closes).toHaveLength(1);
-    expect(closes[0].className).toContain('h-11');
-    expect(closes[0].className).toContain('w-11');
-  } finally {
-    style.remove();
-  }
+it('the details sheet has one 44 px Close button', () => {
+  renderPage();
+  fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
+  const closes = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' });
+  expect(closes).toHaveLength(1);
+  expect(closes[0].className).toContain('h-11');
+  expect(closes[0].className).toContain('w-11');
+});
+
+it('the details sheet shows the name without its size, the size line and the price', () => {
+  renderPage();
+  fireEvent.click(card('Aqua Carpatica Plata (750 ml)'));
+  const sheet = screen.getByRole('dialog');
+  expect(within(sheet).getByRole('heading', { name: 'Aqua Carpatica Plata' })).toBeTruthy();
+  expect(within(sheet).getByText('750 ml')).toBeTruthy();
+  expect(within(sheet).getByText('9 Lei')).toBeTruthy();
+});
+
+/** vaul keeps a closed sheet mounted for its exit animation, so look at its state. */
+const sheetOpen = () => screen.queryAllByRole('dialog', { hidden: true }).some((d) => d.getAttribute('data-state') === 'open');
+/** Waits for jsdom's async history traversal to fire popstate. */
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+it('opening the sheet pushes #drink-<id>, and the back gesture closes it', async () => {
+  renderPage();
+  const before = window.history.length;
+  fireEvent.click(card('Fanta'));
+  expect(window.location.hash).toBe('#drink-3');
+  expect(window.history.length).toBe(before + 1);
+  await act(async () => { window.history.back(); });
+  await settle();
+  expect(sheetOpen()).toBe(false);
+  expect(window.location.hash).toBe('');
+});
+
+it('closing the sheet with Close pops its history entry', async () => {
+  renderPage();
+  fireEvent.click(card('Fanta'));
+  expect(window.location.hash).toBe('#drink-3');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  await settle();
+  expect(sheetOpen()).toBe(false);
+  expect(window.location.hash).toBe('');
+  // A second open/close still works. (jsdom never ends the exit animation,
+  // so the page behind stays aria-hidden here.)
+  fireEvent.click(screen.getByRole('article', { name: 'Cola', hidden: true }));
+  expect(window.location.hash).toBe('#drink-2');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+  await settle();
+  expect(window.location.hash).toBe('');
+});
+
+it('the sheet stepper adds the drink', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  fireEvent.click(card('Fanta'));
+  const sheet = screen.getByRole('dialog');
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Add Fanta' }));
+  expect(within(sheet).getByRole('button', { name: 'One more Fanta' })).toBeTruthy();
+  expect(within(sheet).getByText('1')).toBeTruthy();
 });
 
 it('shows skeletons while loading', () => {
