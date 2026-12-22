@@ -160,8 +160,21 @@ export const flavorLabels = (flavor: NamedFlavor): { primary: string; secondary?
  * override, so unknown names pass through unchanged.
  */
 export const flavorLineEn = (line: string): string => {
-  const m = /^(.*?)(\s+\d+%)?$/.exec(line.trim());
+  // name, then the Mix hookah's " (Virginia)" tag, then " 30%".
+  const m = /^(.*?)(\s+\([^)]*\))?(\s+\d+%)?$/.exec(line.trim());
   if (!m) return line;
   const english = FLAVOR_NAMES_EN[flavorKey(m[1])];
-  return english ? `${english}${m[2] ?? ''}` : line;
+  return english ? `${english}${m[2] ?? ''}${m[3] ?? ''}` : line;
+};
+
+/**
+ * A combo label ("Mix · Pepene rosu (Virginia) 30%, Lamaie 70%", built by
+ * comboDisplay.buildComboLabel) with each flavour in English. Labels with
+ * no " · " (recommended mixes, "Custom Mix") are returned unchanged.
+ */
+export const comboLabelEn = (label: string): string => {
+  const at = label.indexOf(' · ');
+  if (at < 0) return label;
+  const flavours = label.slice(at + 3).split(', ').map(flavorLineEn).join(', ');
+  return `${label.slice(0, at)} · ${flavours}`;
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAVOR_NAMES_EN, flavorLabels, flavorNameEn, flavorKey, flavorLineEn } from '../src/services/flavorNames';
+import { FLAVOR_NAMES_EN, comboLabelEn, flavorLabels, flavorNameEn, flavorKey, flavorLineEn } from '../src/services/flavorNames';
 import { CURRENT_FLAVOR_NAMES } from './fixtures/flavorNames2026-12';
 
 describe('flavorKey', () => {
@@ -64,5 +64,22 @@ describe('flavorLineEn', () => {
     expect(flavorLineEn('Ceai roșu')).toBe('Red tea');
     expect(flavorLineEn('Lady Killer 40%')).toBe('Lady Killer 40%');
     expect(flavorLineEn('Something new 30%')).toBe('Something new 30%');
+  });
+  it('keeps the Mix hookah tobacco tag', () => {
+    expect(flavorLineEn('Pepene rosu (Virginia) 30%')).toBe('Watermelon (Virginia) 30%');
+    expect(flavorLineEn('Lamaie (Darkblend)')).toBe('Lemon (Darkblend)');
+    expect(flavorLineEn('Ice (20%)')).toBe('Ice (20%)');
+  });
+});
+
+describe('comboLabelEn', () => {
+  it('translates each flavour after the hookah name', () => {
+    expect(comboLabelEn('Mix · Cane Mint (Darkblend) 40%, Pepene rosu (Virginia) 30%, Lamaie (Virginia) 30%'))
+      .toBe('Mix · Cane Mint (Darkblend) 40%, Watermelon (Virginia) 30%, Lemon (Virginia) 30%');
+    expect(comboLabelEn('Virginia · Pere')).toBe('Virginia · Pear');
+  });
+  it('leaves labels without flavours alone', () => {
+    expect(comboLabelEn('Turbo Mix')).toBe('Turbo Mix');
+    expect(comboLabelEn('Custom Mix')).toBe('Custom Mix');
   });
 });
