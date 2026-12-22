@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatLei } from '@/services/drinkCart';
+import { tableLabel } from '@/services/menuNav';
 
-const RETURN_AFTER_SECONDS = 3;
+const RETURN_AFTER_SECONDS = 6;
+const MAX_LINES = 6;
 
 interface OrderPlacedOverlayProps {
   orderId: string;
   total: number;
   table?: string;
+  /** What was ordered, so the customer can check it before the screen moves on. */
+  items?: { name: string; quantity: number }[];
   onDone: () => void;
 }
 
@@ -24,6 +28,7 @@ export const OrderPlacedOverlay: React.FC<OrderPlacedOverlayProps> = ({
   orderId,
   total,
   table,
+  items = [],
   onDone,
 }) => {
   const [remaining, setRemaining] = useState(RETURN_AFTER_SECONDS);
@@ -63,11 +68,21 @@ export const OrderPlacedOverlay: React.FC<OrderPlacedOverlayProps> = ({
 
         <div className="mb-8 space-y-1 text-sm">
           <p className="font-mono text-base">{`#${orderId.substring(0, 8).toUpperCase()}`}</p>
-          {table && <p className="text-turbo-muted">{`Table ${table}`}</p>}
+          {tableLabel(table) && <p className="text-turbo-muted">{tableLabel(table)}</p>}
+          {items.length > 0 && (
+            <ul className="mx-auto max-w-xs py-2 text-left text-turbo-text">
+              {items.slice(0, MAX_LINES).map((item, i) => (
+                <li key={i} className="truncate">{`${item.quantity} × ${item.name}`}</li>
+              ))}
+              {items.length > MAX_LINES && (
+                <li className="text-turbo-muted">{`+${items.length - MAX_LINES} more`}</li>
+              )}
+            </ul>
+          )}
           <p className="font-bold text-amber-400">{formatLei(total)}</p>
         </div>
 
-        <Button variant="outline" className="w-full max-w-xs" onClick={onDone}>
+        <Button variant="outline" className="w-full max-w-xs h-11" onClick={onDone}>
           Back to menu now
         </Button>
         <p className="mt-3 text-xs text-turbo-muted">
