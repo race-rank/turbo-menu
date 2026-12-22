@@ -62,6 +62,20 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
 
   if (saveMode && !hasBuild) return null;
 
+  // Count and total never wrap ("2 / items" at large text on a 360 px phone);
+  // the summary may shrink instead, and the button keeps one line.
+  const summary = (
+    <div
+      key={bumpSeq}
+      data-testid="cart-bump"
+      className={`flex min-w-0 items-center gap-2 text-sm ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
+    >
+      <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
+      <span className="text-turbo-muted whitespace-nowrap">{pluralItems(itemCount)}</span>
+      <span className="text-amber-400 font-bold whitespace-nowrap">{formatLei(state.total)}</span>
+    </div>
+  );
+
   if (!hasBuild && itemCount === 0 && !primaryAction) return null;
 
   if (hasBuild && build) {
@@ -121,18 +135,10 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           data-bump={bump ? 'true' : 'false'}
           className="flex items-center justify-between gap-3"
         >
-          <div
-            key={bumpSeq}
-            data-testid="cart-bump"
-            className={`flex items-center gap-2 text-sm ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
-          >
-            <ShoppingCart className="h-4 w-4 text-primary" />
-            <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
-            <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
-          </div>
+          {summary}
           <Button
             size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5 whitespace-nowrap"
             onClick={primaryAction.onClick}
             disabled={primaryAction.disabled}
           >
@@ -150,18 +156,10 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
         data-bump={bump ? 'true' : 'false'}
         className="flex items-center justify-between gap-3"
       >
-        <div
-          key={bumpSeq}
-          data-testid="cart-bump"
-          className={`flex items-center gap-2 text-sm ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
-        >
-          <ShoppingCart className="h-4 w-4 text-primary" />
-          <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
-          <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
-        </div>
+        {summary}
         <Button
           size="sm"
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5 whitespace-nowrap"
           onClick={() => navigate('/cart')}
         >
           View Cart
