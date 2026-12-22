@@ -365,6 +365,11 @@ it('the sheet stepper adds the drink', () => {
   expect(within(sheet).getByText('1')).toBeTruthy();
 });
 
+it('pads its bottom to clear the live order card', () => {
+  const { container } = renderPage();
+  expect((container.firstElementChild as HTMLElement).className).toContain('var(--order-tracker-h,0px)');
+});
+
 it('shows skeletons while loading', () => {
   hookState.menu = null;
   hookState.status = 'loading';
