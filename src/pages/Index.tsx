@@ -785,9 +785,9 @@ const Index = () => {
   // immediately and only the data-driven sections show skeletons. This keeps
   // LCP off the Firestore round trip.
   return (
-    // The bottom padding clears the cart bar, or the live order card
-    // (OrderStatusTracker publishes --order-tracker-h) when that is taller.
-    <div className="min-h-screen pb-[max(6rem,calc(var(--order-tracker-h,0px)_+_1rem))]">
+    // The bottom padding clears the cart bar plus the live order card above
+    // it (StickyFooter and OrderStatusTracker publish their heights).
+    <div className="min-h-screen pb-[max(6rem,calc(var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)_+_1rem))]">
       {christmas && <Snowfall />}
       <StickyHeader>
         <header className="flex items-center justify-between p-1">

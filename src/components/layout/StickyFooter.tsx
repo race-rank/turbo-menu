@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface StickyFooterProps {
@@ -8,6 +8,23 @@ interface StickyFooterProps {
 
 export const StickyFooter: React.FC<StickyFooterProps> = ({ children, className }) => {
   const [hasContentBelow, setHasContentBelow] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+
+  // Publishes the bar's height as --order-footer-h: the live order card sits
+  // on top of the bar instead of covering it, and pages pad by both.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty('--order-footer-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--order-footer-h');
+    };
+  }, []);
 
   useEffect(() => {
     const check = () => {
@@ -29,6 +46,7 @@ export const StickyFooter: React.FC<StickyFooterProps> = ({ children, className 
 
   return (
     <footer
+      ref={ref}
       className={cn(
         'fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-t transition-shadow duration-300',
         className

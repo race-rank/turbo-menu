@@ -255,3 +255,9 @@ it('adds a recommended mix and the hookah of the day without a toast or a scroll
   expect(toast).not.toHaveBeenCalled();
   expect(window.scrollTo).not.toHaveBeenCalled();
 });
+
+it('pads the page end by the bottom bar plus the order card above it', async () => {
+  const { container } = await renderPage();
+  const cls = (container.firstElementChild as HTMLElement).className;
+  expect(cls).toContain('var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)');
+});
