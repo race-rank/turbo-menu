@@ -12,6 +12,7 @@ import { TableProvider } from '@/contexts/TableContext';
 import { SeasonalThemeProvider } from "@/contexts/SeasonalThemeContext";
 import { AdminGuard } from "@/components/AdminGuard";
 import { OrderStatusTracker } from "@/components/OrderStatusTracker";
+import { ToastRouteReset } from "@/components/ToastRouteReset";
 import Index from "./pages/Index";
 import RedirectPage from "./pages/RedirectPage";
 
@@ -48,6 +49,7 @@ const App = () => {
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
+                    <ToastRouteReset />
                     <SeasonalThemeProvider>
                     <Suspense fallback={<RouteFallback />}>
                       <Routes>

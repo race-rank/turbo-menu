@@ -192,3 +192,66 @@ it('carries the strength label on the cart line', async () => {
   expect(cartSpy.items).toHaveLength(1);
   expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Medium', price: 85 });
 });
+
+const buildAndAdd = () => {
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
+};
+
+it('after Add stays in place, resets the builder and focuses View Cart, with no toast', async () => {
+  await renderPage();
+  buildAndAdd();
+  expect(window.scrollTo).not.toHaveBeenCalled();
+  expect(toast).not.toHaveBeenCalled();
+  expect(within(section(/^Step 2/)).getByText('Pick a hookah first')).toBeTruthy();
+  const viewCart = within(footer()).getByRole('button', { name: 'View Cart' });
+  expect(document.activeElement).toBe(viewCart);
+});
+
+it('offers "Save as favourite?" inline in the footer, never as a dialog, for 8 s', async () => {
+  vi.useFakeTimers();
+  await renderPage();
+  buildAndAdd();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const offer = within(footer()).getByRole('group', { name: 'Save as favourite?' });
+  expect(within(offer).getByRole('button', { name: 'Save' })).toBeTruthy();
+  expect(within(offer).getByRole('button', { name: 'No thanks' })).toBeTruthy();
+  act(() => { vi.advanceTimersByTime(7900); });
+  expect(within(footer()).queryByRole('group', { name: 'Save as favourite?' })).toBeTruthy();
+  act(() => { vi.advanceTimersByTime(200); });
+  expect(within(footer()).queryByRole('group', { name: 'Save as favourite?' })).toBeNull();
+});
+
+it('Save in the inline offer saves the build as a favourite', async () => {
+  await renderPage();
+  buildAndAdd();
+  const offer = within(footer()).getByRole('group', { name: 'Save as favourite?' });
+  await act(async () => { fireEvent.click(within(offer).getByRole('button', { name: 'Save' })); });
+  expect(favorites.add).toHaveBeenCalledWith('u1', expect.objectContaining({ kind: 'custom', hookahId: 'h-v' }));
+  expect(within(footer()).queryByRole('group', { name: 'Save as favourite?' })).toBeNull();
+});
+
+it('No thanks closes the offer, and a guest gets no offer', async () => {
+  await renderPage();
+  buildAndAdd();
+  fireEvent.click(within(footer()).getByRole('button', { name: 'No thanks' }));
+  expect(within(footer()).queryByRole('group', { name: 'Save as favourite?' })).toBeNull();
+  cleanup();
+
+  auth.user = null;
+  await renderPage();
+  buildAndAdd();
+  expect(within(footer()).queryByRole('group', { name: 'Save as favourite?' })).toBeNull();
+});
+
+it('adds a recommended mix and the hookah of the day without a toast or a scroll', async () => {
+  await renderPage();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
+  fireEvent.click(screen.getByRole('button', { name: /^Virginia/ , hidden: false }));
+  expect(cartSpy.items).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Order' }));
+  expect(cartSpy.items).toHaveLength(2);
+  expect(toast).not.toHaveBeenCalled();
+  expect(window.scrollTo).not.toHaveBeenCalled();
+});

@@ -139,8 +139,28 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
+// When each toast was raised, kept out of the toast object so it never
+// reaches the DOM as a prop.
+const raisedAt = new Map<string, number>()
+
+/**
+ * Dismisses every toast raised more than `ms` ago. On a route change this
+ * clears toasts from the previous screen (an "Added to cart" used to cover the
+ * cart's back arrow), but keeps one raised in the same tap that navigated.
+ */
+export function dismissToastsOlderThan(ms: number) {
+  const cutoff = Date.now() - ms
+  for (const t of memoryState.toasts) {
+    if (t.open !== false && (raisedAt.get(t.id) ?? 0) <= cutoff) {
+      dispatch({ type: "DISMISS_TOAST", toastId: t.id })
+    }
+  }
+}
+
 function toast({ ...props }: Toast) {
   const id = genId()
+  raisedAt.set(id, Date.now())
+  if (raisedAt.size > 50) raisedAt.delete(raisedAt.keys().next().value as string)
 
   const update = (props: ToasterToast) =>
     dispatch({

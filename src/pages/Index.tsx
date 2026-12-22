@@ -94,6 +94,12 @@ const Index = () => {
   const saveMode = isSaveFavoriteMode(location.pathname);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [lastBuild, setLastBuild] = useState<FavoriteCombo | null>(null);
+  const [cartFocusToken, setCartFocusToken] = useState(0);
+  useEffect(() => {
+    if (!lastBuild) return;
+    const t = setTimeout(() => setLastBuild(null), 8000);
+    return () => clearTimeout(t);
+  }, [lastBuild]);
   const [selectedHookah, setSelectedHookah] = useState<string | null>(null);
   const [selectedTobaccoType, setSelectedTobaccoType] = useState<'virginia' | 'darkblend' | 'cigarleaf' | 'mix' | null>(null);
   const [tobaccoStrength, setTobaccoStrength] = useState<number>(1);
@@ -273,12 +279,9 @@ const Index = () => {
     const item = hookahOfTheDayCartItem(
       hookahOfTheDay, getHookahTobaccoType(hookahOfTheDay.hookah.name), tableId,
     );
+    // No toast: the cart bar's bump confirms it (shared with drinks).
     addItem(item);
     successHaptic();
-    toast({
-      title: "Added to cart",
-      description: `${item.name} has been added to your cart!`,
-    });
   };
 
   const filteredFlavors = currentFlavors.filter(flavor =>
@@ -399,12 +402,8 @@ const Index = () => {
       table: tableId
     });
 
+    // No toast and no scroll: the cart bar's bump confirms it.
     successHaptic();
-
-    toast({
-      title: "Added to cart",
-      description: `${mix.name} (${categoryLabels[category]}) has been added to your cart!`,
-    });
 
     // toggleMixFavorite (the heart on a mix card) is tapped outside any
     // category context, so a mix favourited straight from the grid has no
@@ -419,8 +418,6 @@ const Index = () => {
         comboId, label: mix.name, kind: 'mix', mixId: mix.id, tobaccoType: category,
       }).catch(() => {});
     }
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const selectRandomFlavors = () => {
@@ -705,21 +702,35 @@ const Index = () => {
     });
 
     // Offered rather than automatic: not every build is worth keeping, and a
-    // favourites list that fills itself is noise.
+    // favourites list that fills itself is noise. Inline in the footer, for
+    // 8 s (see the effect below), never a modal.
     setLastBuild(favorite);
 
+    // No toast and no scroll to the top: the builder resets where it is, the
+    // cart bar bumps, and focus moves to its View Cart.
     successHaptic();
-    toast({
-      title: "Added to cart",
-      description: withIce ? "Custom mix with ice added to your cart!" : "Custom mix has been added to your cart!",
-    });
-
     setSelectedHookah(null);
     setSelectedTobaccoType(null);
     setSelectedFlavors([]);
     setFlavorPercentages({});
+    setSelectedAddons({ hasLED: false, hasColoredWater: false, hasAlcohol: false, hasFruits: false });
+    setAddIce(false);
+    setCartFocusToken((n) => n + 1);
+  };
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const saveLastBuild = async () => {
+    if (!user || !lastBuild) return;
+    const build = lastBuild;
+    setLastBuild(null);
+    try {
+      await addFavorite(user.uid, build);
+      setFavoriteIds((current) => new Set(current).add(build.comboId));
+      successHaptic();
+      toast({ title: 'Saved to favourites' });
+    } catch (error) {
+      if (error instanceof FavoritesFullError) showFavoritesFull();
+      else toast({ title: 'Could not save', variant: 'destructive' });
+    }
   };
 
   const navigateToCart = () => {
@@ -1192,6 +1203,10 @@ const Index = () => {
       </main>
       <OrderFooter
         saveMode={saveMode}
+        focusCartToken={cartFocusToken}
+        saveOffer={user && lastBuild && hasRoomForFavorite(favoriteIds.size)
+          ? { onSave: () => { void saveLastBuild(); }, onDismiss: () => setLastBuild(null) }
+          : null}
         build={{
           // The hookah's name already says the tobacco ("Darkblend"), so the
           // footer reads "Darkblend · Strong", each part once.
@@ -1248,40 +1263,6 @@ const Index = () => {
           </div>
         </DialogContent>
       </Dialog>
-      {user && lastBuild && hasRoomForFavorite(favoriteIds.size) && (
-        // OrderStatusTracker pins a card stack to bottom-0 at z-50 (a single
-        // collapsed order card runs ~106px plus its own 16px bottom padding,
-        // taller once expanded or with more than one live order); bottom-36
-        // clears that, and z-[60] - already OrderPlacedOverlay's convention
-        // for "above the tracker" - is the backstop for when it doesn't.
-        <div className="fixed bottom-36 left-0 right-0 z-[60] px-4">
-          <Card className="bg-turbo-card border-primary">
-            <CardContent className="flex items-center gap-3 p-4">
-              <p className="flex-1 text-sm">Save this combo to your favourites?</p>
-              <Button variant="ghost" size="sm" onClick={() => setLastBuild(null)}>
-                No thanks
-              </Button>
-              <Button
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await addFavorite(user.uid, lastBuild);
-                    setFavoriteIds((current) => new Set(current).add(lastBuild.comboId));
-                    toast({ title: 'Saved to favourites' });
-                  } catch (error) {
-                    if (error instanceof FavoritesFullError) showFavoritesFull();
-                    else toast({ title: 'Could not save', variant: 'destructive' });
-                  } finally {
-                    setLastBuild(null);
-                  }
-                }}
-              >
-                Save
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
     </div>
   );
 };
