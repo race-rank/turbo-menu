@@ -38,6 +38,15 @@ describe('menuHome', () => {
     localStorage.setItem('turbo-table', '/nonsense');
     expect(menuHome()).toBe('/drinks');
   });
+  it('ignores a stored value that is not exactly a table or the bar', () => {
+    localStorage.setItem('turbo-table', '/foo/table-5');
+    rememberMenu('drinks');
+    expect(menuHome()).toBe('/drinks');
+    rememberMenu('hookah');
+    expect(menuHome()).toBe('/');
+    localStorage.setItem('turbo-table', '/table-1234');
+    expect(menuHome()).toBe('/');
+  });
 });
 
 describe('tableLabel', () => {

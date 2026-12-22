@@ -1,4 +1,4 @@
-import { isValidTableId, TURBO_TABLE_STORAGE_KEY } from '@/services/tableValidation';
+import { TURBO_TABLE_STORAGE_KEY } from '@/services/tableValidation';
 
 /**
  * Which menu the customer last browsed. The hookah and drinks menus have
@@ -12,11 +12,16 @@ export const rememberMenu = (kind: MenuKind): void => {
   localStorage.setItem(LAST_MENU_STORAGE_KEY, kind);
 };
 
-/** '/table-5' or '/bar' from storage, with a leading slash, or null. */
+/**
+ * '/table-5' or '/bar' from storage, with a leading slash, or null. Stricter
+ * than isValidTableId: we build a route from this, so '/foo/table-5' must not
+ * pass.
+ */
+const TABLE_PATH = /^\/?(table-\d{1,3}|bar)$/;
 const storedTablePath = (): string | null => {
   const stored = localStorage.getItem(TURBO_TABLE_STORAGE_KEY) || '';
-  if (!isValidTableId(stored)) return null;
-  return stored.startsWith('/') ? stored : `/${stored}`;
+  const m = TABLE_PATH.exec(stored);
+  return m ? `/${m[1]}` : null;
 };
 
 /** Where "back to the menu" goes: /drinks/table-5, /table-5, /drinks or /. */
