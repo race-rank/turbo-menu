@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import './support/animationEvents';
+import { stickyHeaderHeight } from '@/hooks/useCategoryScrollSpy';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -30,7 +31,7 @@ window.requestAnimationFrame = ((cb: FrameRequestCallback) => { cb(0); return 0;
 class FakeIO {
   static all: FakeIO[] = [];
   readonly targets = new Set<Element>();
-  constructor(readonly callback: IntersectionObserverCallback) { FakeIO.all.push(this); }
+  constructor(readonly callback: IntersectionObserverCallback, readonly options?: IntersectionObserverInit) { FakeIO.all.push(this); }
   observe(el: Element) { this.targets.add(el); }
   unobserve(el: Element) { this.targets.delete(el); }
   disconnect() { this.targets.clear(); }
@@ -134,6 +135,15 @@ it('the picker bar appears only once the tiles leave the screen', () => {
   expect(screen.getByRole('button', { name: 'Go to search' }).className).toMatch(/\bh-11\b/);
   intersect(tiles(), true);
   expect(pickerButton()).toBeNull();
+});
+
+it('the tiles count as gone once they are under the header and the picker bar', () => {
+  // A jump to the first section leaves the last tile row in the bar's band;
+  // counting only the header kept the bar hidden there.
+  renderPage();
+  const io = FakeIO.all.find((o) => o.targets.has(tiles()))!;
+  const top = Number(/^-(\d+)px/.exec(io.options?.rootMargin ?? '')?.[1] ?? 0);
+  expect(top).toBe(Math.round(stickyHeaderHeight() + 64));
 });
 
 it('the scroll-spy names the current section and marks it in the sheet', () => {
