@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAVOR_NAMES_EN, flavorLabels, flavorNameEn, flavorKey } from '../src/services/flavorNames';
+import { FLAVOR_NAMES_EN, flavorLabels, flavorNameEn, flavorKey, flavorLineEn } from '../src/services/flavorNames';
 import { CURRENT_FLAVOR_NAMES } from './fixtures/flavorNames2026-12';
 
 describe('flavorKey', () => {
@@ -55,5 +55,14 @@ describe('flavorLabels', () => {
   });
   it('the Romanian name alone when there is no English', () => {
     expect(flavorLabels({ name: ' Something new ' })).toEqual({ primary: 'Something new' });
+  });
+});
+
+describe('flavorLineEn', () => {
+  it('translates the name and keeps the share', () => {
+    expect(flavorLineEn('Pere 50%')).toBe('Pear 50%');
+    expect(flavorLineEn('Ceai roșu')).toBe('Red tea');
+    expect(flavorLineEn('Lady Killer 40%')).toBe('Lady Killer 40%');
+    expect(flavorLineEn('Something new 30%')).toBe('Something new 30%');
   });
 });

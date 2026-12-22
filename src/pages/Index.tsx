@@ -1004,7 +1004,7 @@ const Index = () => {
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-turbo-muted h-4 w-4" />
                   <Input
                     ref={searchRef}
-                    placeholder="Search flavours, e.g. mint or menta"
+                    placeholder="Search, e.g. mint"
                     aria-label="Search flavours"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}

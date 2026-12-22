@@ -8,6 +8,7 @@ import { useLocation } from 'react-router-dom';
 import { isSaveFavoriteMode } from '@/services/saveFavoriteMode';
 import { formatItemName, lineTotal } from '@/services/orderItemLine';
 import { formatLei } from '@/services/drinkCart';
+import { flavorLineEn } from '@/services/flavorNames';
 import { ShishaMasterCall } from '@/components/ShishaMasterCall';
 
 export const OrderStatusTracker: React.FC = () => {
@@ -202,7 +203,7 @@ export const OrderStatusTracker: React.FC = () => {
                               {item.tobaccoType && (
                                 <span className="capitalize">{`${item.tobaccoType} tobacco • `}</span>
                               )}
-                              <span>{item.flavors.join(', ')}</span>
+                              <span>{item.flavors.map(flavorLineEn).join(', ')}</span>
                             </div>
                           )}
                         </div>

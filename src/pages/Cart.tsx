@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { menuHome } from '@/services/menuNav';
 import { tobaccoDisplayName } from '@/services/hookahBuild';
+import { flavorLineEn } from '@/services/flavorNames';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -229,7 +230,7 @@ const Cart = () => {
                             {item.tobaccoType && (
                               <p>{`Tobacco: ${tobaccoDisplayName(item.tobaccoType, [])}${item.strengthLabel ? ` · ${item.strengthLabel}` : ''}`}</p>
                             )}
-                            <p>{`Flavors: ${item.flavors?.join(', ')}`}</p>
+                            <p>{`Flavours: ${(item.flavors ?? []).map(flavorLineEn).join(', ')}`}</p>
                             {(item.hasLED || item.hasColoredWater || item.hasAlcohol || item.hasFruits) && (
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {item.hasLED && (

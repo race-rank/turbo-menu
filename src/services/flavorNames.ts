@@ -152,3 +152,16 @@ export const flavorLabels = (flavor: NamedFlavor): { primary: string; secondary?
   if (!english || flavorKey(english) === flavorKey(name)) return { primary: english ?? name };
   return { primary: english, secondary: name };
 };
+
+/**
+ * A cart or order line such as "Pere 50%" shown in English ("Pear 50%").
+ * Orders keep the Romanian names for staff; only the customer's view changes.
+ * Uses the drafts only: a cart line carries just the name, not the admin
+ * override, so unknown names pass through unchanged.
+ */
+export const flavorLineEn = (line: string): string => {
+  const m = /^(.*?)(\s+\d+%)?$/.exec(line.trim());
+  if (!m) return line;
+  const english = FLAVOR_NAMES_EN[flavorKey(m[1])];
+  return english ? `${english}${m[2] ?? ''}` : line;
+};
