@@ -59,31 +59,34 @@ Research basis:
 These changes touch shared code: the cart page, the order overlay and the footer. Apart from what's listed here, the hookah menu does not change.
 
 ### Return to the menu the customer came from
-- New `src/services/lastMenu.ts`:
+- New `src/services/menuNav.ts`:
   - `rememberMenu('drinks' | 'hookah')` writes `localStorage['turbo-last-menu']`.
-  - `menuHome()` returns `/drinks/<table>` when the last menu was drinks and a valid table is stored, `getTableHome()` otherwise. `<table>` is the stored `/table-N` or `/bar` without its slash.
+  - `menuHome()` returns `/drinks/<table>` after the drinks menu, `/<table>` after the hookah menu (or none remembered), and `/drinks` or `/` when no table is stored. `<table>` is the stored value only if it is exactly `table-N` (1 to 3 digits) or `bar`, with or without a leading slash; anything else, such as `/foo/table-5`, counts as no table.
 - `Drinks.tsx` calls `rememberMenu('drinks')` on mount. `Index.tsx` calls `rememberMenu('hookah')`.
 - `Cart.tsx`'s two `navigate(getTableHome())` calls, the overlay's done action and the cart's back arrow use `menuHome()`.
 
 ### Order overlay
 - `tableLabel('/table-5')` returns "Table 5". `tableLabel('/bar')` returns "Bar". Anything else returns "".
-- The overlay lists the ordered lines as quantity × name, for example "2 × Negroni", with at most 6 lines and then "+N more".
+- The overlay lists the ordered lines as quantity × name, for example "2 × Negroni", with at most 6 lines and then "+N more". It shows no item count.
+- The ticking "Returning to the menu in N…" line is `aria-hidden`, so screen readers don't re-read it every second.
 - `RETURN_AFTER_SECONDS` goes from 3 to 6. "Back to menu now" stays.
 
 ### Add feedback
 - The drinks page no longer shows the "Added to cart" toast, which also retires the `toasted` ref. The "No table selected" error toast stays.
-- `OrderFooter`'s cart bar plays a 300 ms scale "bump" when the item count goes up. The bump is skipped under `prefers-reduced-motion`.
+- `OrderFooter`'s cart summary (icon, count, total) plays a 300 ms scale "bump" when the item count goes up while the cart bar is the footer on screen (not the build footer, not save mode). It does not bump on mount or when the count goes down. A 350 ms timer ends it, so under `prefers-reduced-motion` (no animation plays) the state still clears. A fast second add restarts it. The action button is never remounted.
 - The toast still appears on the hookah page (out of scope).
 
 ### Cart page
-- Rows wrap at large text: the name goes on its own line, and the stepper and delete button go below it.
+- Each row is a wrapping flex row: picture, name and price, then the −, quantity, + and delete controls. The controls stay on the same line when they fit and wrap below, right-aligned, only when they don't (narrow screens, large text).
+- The quantity reads "Quantity N" to screen readers through visually hidden text.
 - Every −, + and delete button is 44×44 and has an `aria-label` ("One less <name>", "One more <name>", "Remove <name>").
-- "Clear cart" becomes a ghost text button at the top of the list, away from Submit. It asks for confirmation through an AlertDialog.
-- `pluralItems(n)` gives "1 item" / "N items" in the cart, the footer and the overlay.
+- "Clear cart" becomes a ghost text button at the top of the list, away from Submit. It asks for confirmation through an AlertDialog with 44 px "Keep items" and "Yes, clear" buttons. After clearing, focus moves to the empty state's "Start Shopping".
+- `pluralItems(n)` gives "1 item" / "N items" in the cart bar / footer and the header cart button's label.
 
 ### Accessibility
-- Every interactive control on the drinks page, the details sheet and the cart is at least 44×44 CSS px: steppers, chips, header buttons, close button.
-- The Add button and the stepper use **white on amber-700** (#b45309, about 5.0:1). The price colour stays.
+- Every interactive control on the drinks page, the details sheet and the cart is at least 44×44 CSS px: steppers, chips, header buttons, close button. The details dialog hides the shared 16 px close (`[&>button.absolute]:hidden`, so `ui/dialog.tsx` is unchanged) and shows its own 44 px "Close".
+- The Add button is **white on amber-700** (#b45309, about 5.0:1). The stepper is **amber-300 text on an amber-700/20 tint**, AA on the dark card. The price colour stays.
+- The stepper's count reads "Quantity N" through visually hidden text.
 - The header cart button gets `aria-label="Cart, N items"` (or "Cart, empty").
 - Add buttons get a visible `focus-visible` ring.
 
@@ -190,7 +193,7 @@ From 640 px wide upward the list becomes 2 columns, and from 1024 px 3 columns.
 
 ## Testing
 - **Unit tests** for:
-  - `lastMenu`/`menuHome`, `tableLabel`, `pluralItems`
+  - `menuNav`: `rememberMenu`/`menuHome`, `tableLabel`, `pluralItems`
   - `searchDrinks`, including diacritics, multi-word queries and English category names
   - `rankPopularDrinks`: 30-day window, non-drink lines ignored, threshold, top 8
   - `drinkTags`: every category, "0%" beer, LV types, unknown category
