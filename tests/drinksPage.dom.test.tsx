@@ -105,8 +105,8 @@ const pickerButton = () => screen.queryByRole('button', { name: /, change catego
 
 it('renders a tile and a section per category, with prices', () => {
   renderPage();
-  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Răcoritoare3 drinks']);
-  expect(screen.getByRole('heading', { level: 2, name: 'Răcoritoare' })).toBeTruthy();
+  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Soft drinks3 drinks']);
+  expect(screen.getByRole('heading', { level: 2, name: 'Soft drinks' })).toBeTruthy();
   expect(within(card('Cola')).getByText('12,50 Lei')).toBeTruthy();
   expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
 });
@@ -118,8 +118,8 @@ it('has no horizontally scrolling chip row', () => {
 
 it('a tile jumps to its section', () => {
   renderPage();
-  fireEvent.click(within(tiles()).getByRole('button', { name: /Răcoritoare/ }));
-  const section = screen.getByRole('region', { name: 'Răcoritoare' });
+  fireEvent.click(within(tiles()).getByRole('button', { name: /Soft drinks/ }));
+  const section = screen.getByRole('region', { name: 'Soft drinks' });
   expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
 });
 
@@ -139,11 +139,11 @@ it('the picker bar appears only once the tiles leave the screen', () => {
 it('the scroll-spy names the current section and marks it in the sheet', () => {
   renderPage();
   intersect(tiles(), false);
-  intersect(screen.getByRole('region', { name: 'Răcoritoare' }), true);
-  expect(pickerButton()!.textContent).toBe('Răcoritoare');
+  intersect(screen.getByRole('region', { name: 'Soft drinks' }), true);
+  expect(pickerButton()!.textContent).toBe('Soft drinks');
   fireEvent.click(pickerButton()!);
   const sheet = screen.getByRole('dialog', { name: 'Categories' });
-  expect(within(sheet).getByRole('button', { name: /^Răcoritoare/ }).getAttribute('aria-current')).toBe('true');
+  expect(within(sheet).getByRole('button', { name: /^Soft drinks/ }).getAttribute('aria-current')).toBe('true');
   expect(within(sheet).getByRole('button', { name: /^Cocktails/ }).getAttribute('aria-current')).toBeNull();
 });
 
@@ -152,12 +152,12 @@ it('picking a category in the sheet closes it and jumps there', () => {
   intersect(tiles(), false);
   fireEvent.click(pickerButton()!);
   const sheet = screen.getByRole('dialog', { name: 'Categories' });
-  fireEvent.click(within(sheet).getByRole('button', { name: /^Răcoritoare/ }));
+  fireEvent.click(within(sheet).getByRole('button', { name: /^Soft drinks/ }));
   expect(sheet.getAttribute('data-state')).toBe('closed');
-  const section = screen.getByRole('region', { name: 'Răcoritoare', hidden: true });
+  const section = screen.getByRole('region', { name: 'Soft drinks', hidden: true });
   expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
   expect(pickerButton() ?? screen.getByRole('button', { name: /, change category$/, hidden: true })).toBeTruthy();
-  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Răcoritoare');
+  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Soft drinks');
 });
 
 it('"All categories" goes back to the tiles', () => {
@@ -186,7 +186,7 @@ it('search shows one flat list with category labels and hides the sections', () 
   expect(within(results).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
     'Bailey’s Dream', 'Cola', 'Fanta', 'Aqua Carpatica Plata (750 ml)',
   ]);
-  expect(within(card('Cola')).getByText('Răcoritoare')).toBeTruthy();
+  expect(within(card('Cola')).getByText('Soft drinks')).toBeTruthy();
   expect(screen.getByRole('status').textContent).toBe('4 drinks found');
 });
 
