@@ -35,7 +35,7 @@ import { refreshPopularDrinksIfStale } from '@/services/popularDrinksService';
 // staff missed. Kept here they ring once when the feed comes back, while the
 // orders already on screen stay quiet.
 let knownOrderIds: Set<string> | null = null;
-// The same for waiter calls, for the same reason.
+// The same for shisha master calls (collection waiterCalls), for the same reason.
 const seenWaiterCalls: { current: Set<string> | null } = { current: null };
 
 const Admin = () => {

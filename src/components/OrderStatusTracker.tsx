@@ -8,6 +8,7 @@ import { useLocation } from 'react-router-dom';
 import { isSaveFavoriteMode } from '@/services/saveFavoriteMode';
 import { formatItemName, lineTotal } from '@/services/orderItemLine';
 import { formatLei } from '@/services/drinkCart';
+import { ShishaMasterCall } from '@/components/ShishaMasterCall';
 
 export const OrderStatusTracker: React.FC = () => {
   const { activeOrders, removeOrder } = useOrderTracking();
@@ -214,6 +215,8 @@ export const OrderStatusTracker: React.FC = () => {
                 <div className="mt-3 text-xs text-turbo-muted">
                   {`Ordered at: ${new Date(order.timestamp).toLocaleString()}`}
                 </div>
+                {/* Shisha menu only: renders nothing elsewhere. */}
+                <ShishaMasterCall variant="inline" />
               </div>
             )}
           </CardContent>

@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { PokeProvider } from "@/contexts/PokeContext";
 import { OrderTrackingProvider } from "@/contexts/OrderTrackingContext";
 import { TableProvider } from '@/contexts/TableContext';
+import { ShishaMasterCallProvider } from "@/contexts/ShishaMasterCallContext";
 import { SeasonalThemeProvider } from "@/contexts/SeasonalThemeContext";
 import { AdminGuard } from "@/components/AdminGuard";
 import { OrderStatusTracker } from "@/components/OrderStatusTracker";
@@ -46,6 +47,7 @@ const App = () => {
             <CartProvider>
               <TableProvider>
                 <OrderTrackingProvider>
+                <ShishaMasterCallProvider>
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
@@ -92,6 +94,7 @@ const App = () => {
                     <OrderStatusTracker />
                     </SeasonalThemeProvider>
                   </BrowserRouter>
+                </ShishaMasterCallProvider>
                 </OrderTrackingProvider>
               </TableProvider>
             </CartProvider>

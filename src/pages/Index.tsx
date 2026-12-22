@@ -10,9 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/hooks/use-toast';
 import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
+import { ShishaMasterCall } from '@/components/ShishaMasterCall';
+import { useShishaMenuPresence } from '@/contexts/ShishaMasterCallContext';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
-import { CallWaiterButton } from '@/components/CallWaiterButton';
 import { RatePromptDialog } from '@/components/RatePromptDialog';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
@@ -91,6 +92,8 @@ const Index = () => {
   const reducedMotion = usePrefersReducedMotion();
   // /save-favourite: the same menu, but every "add to cart" saves a favourite.
   const saveMode = isSaveFavoriteMode(location.pathname);
+  // The shisha master call lives on this menu only, and save mode orders nothing.
+  useShishaMenuPresence(!saveMode);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [lastBuild, setLastBuild] = useState<FavoriteCombo | null>(null);
   const [cartFocusToken, setCartFocusToken] = useState(0);
@@ -811,7 +814,6 @@ const Index = () => {
           {saveMode && <SaveFavoriteBanner onCancel={() => navigate('/account')} />}
           <section>
             <WelcomeHeader />
-            {!saveMode && <CallWaiterButton />}
           </section>
           {/* Its button orders; save mode orders nothing. */}
           {!saveMode && hookahOfTheDay && (
@@ -899,6 +901,12 @@ const Index = () => {
               onAdd={saveMode ? (favorite) => { void saveFavoriteFromMenu(favorite); } : orderCommunityMix}
               actionLabel={saveMode ? 'Save' : 'Add'}
             />
+          )}
+          {/* The main use of the call: help choosing what to order. */}
+          {!saveMode && (
+            <section aria-label="Help choosing">
+              <ShishaMasterCall variant="card" />
+            </section>
           )}
           <section ref={step1Ref} aria-labelledby="step-hookah">
             <h2 id="step-hookah" className="text-xl font-semibold mb-6">Step 1: Choose your hookah</h2>
@@ -1202,6 +1210,7 @@ const Index = () => {
       </main>
       <OrderFooter
         saveMode={saveMode}
+        leading={saveMode ? undefined : (tight) => <ShishaMasterCall variant="compact" tight={tight} />}
         focusCartToken={cartFocusToken}
         saveOffer={user && lastBuild && hasRoomForFavorite(favoriteIds.size)
           ? { onSave: () => { void saveLastBuild(); }, onDismiss: () => setLastBuild(null) }

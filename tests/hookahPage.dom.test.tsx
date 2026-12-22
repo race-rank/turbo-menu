@@ -59,7 +59,13 @@ vi.mock('../src/services/favoritesService', () => ({
 }));
 vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../src/contexts/TableContext', () => ({ useTable: () => ({ table: null, setTable: () => {} }) }));
-vi.mock('../src/components/CallWaiterButton', () => ({ CallWaiterButton: () => <button type="button">Call waiter</button> }));
+const waiter = { watch: vi.fn(), call: vi.fn(async () => undefined) };
+vi.mock('../src/services/waiterCallService', () => ({
+  callWaiter: (...a: unknown[]) => waiter.call(...(a as [])),
+  dismissCall: vi.fn(async () => undefined),
+  getTableCall: vi.fn(async () => null),
+  watchTableCall: (tableId: string) => { waiter.watch(tableId); return () => {}; },
+}));
 vi.mock('../src/components/RatePromptDialog', () => ({ RatePromptDialog: () => null }));
 vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
 vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
@@ -72,6 +78,7 @@ vi.mock('../src/components/ui/carousel', () => {
 
 const { default: Index } = await import('../src/pages/Index');
 const { CartProvider, useCart } = await import('../src/contexts/CartContext');
+const { ShishaMasterCallProvider } = await import('../src/contexts/ShishaMasterCallContext');
 const { toast } = await import('../src/hooks/use-toast');
 
 const cartSpy: { items: unknown[] } = { items: [] };
@@ -82,13 +89,15 @@ const renderPage = async (path = '/table-5') => {
   const utils = render(
     <CartProvider>
       <CartSpy />
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/table-5" element={<Index />} />
-          <Route path="/save-favourite" element={<Index />} />
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>
+      <ShishaMasterCallProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/table-5" element={<Index />} />
+            <Route path="/save-favourite" element={<Index />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>
+      </ShishaMasterCallProvider>
     </CartProvider>,
   );
   // The menu loads in an effect.
@@ -113,6 +122,8 @@ afterEach(() => {
   vi.mocked(Element.prototype.scrollIntoView).mockClear();
   vi.mocked(window.scrollTo).mockClear();
   favorites.add.mockClear();
+  waiter.watch.mockClear();
+  waiter.call.mockClear();
   vi.useRealTimers();
 });
 
@@ -310,6 +321,75 @@ it('save mode still saves the build as a favourite and orders nothing', async ()
   expect(favorites.add).toHaveBeenCalledWith('u1', expect.objectContaining({ kind: 'custom', hookahId: 'h-v', tobaccoStrength: 2 }));
   expect(cartSpy.items).toHaveLength(0);
   expect(screen.getByTestId('where').textContent).toBe('/account');
+});
+
+const CALL = 'Call the shisha master';
+
+it('puts the shisha master help card just above Step 1, not under the welcome card', async () => {
+  await renderPage();
+  const card = screen.getByTestId('shisha-master-card');
+  expect(card.textContent).toContain('Not sure what to pick? The shisha master will help you choose.');
+  const step1 = section(/^Step 1/);
+  expect(card.compareDocumentPosition(step1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // Nothing between the card and Step 1.
+  expect(card.closest('section')!.nextElementSibling).toBe(step1);
+  const welcome = screen.getByRole('button', { name: /More about Turbo/ }).closest('section')!;
+  expect(within(welcome).queryByRole('button', { name: CALL })).toBeNull();
+  expect(waiter.watch).toHaveBeenCalledWith('table-5');
+});
+
+it('keeps a compact Shisha master button at the left of the bottom bar, even with an empty cart', async () => {
+  await renderPage();
+  const bar = footer();
+  const compact = within(bar).getByRole('button', { name: CALL });
+  expect(compact.textContent).toBe('Shisha master');
+  expect(compact.className).toContain('h-11');
+  pickHookah('Virginia');
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  const left = within(footer()).getByRole('button', { name: CALL });
+  // First control in the bar, and tapping it does not jump to the summary.
+  expect(within(footer()).getAllByRole('button')[0]).toBe(left);
+  fireEvent.click(left);
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  expect(waiter.call).toHaveBeenCalledWith('table-5', 'u1');
+});
+
+it('save mode offers no shisha master call and watches nothing', async () => {
+  await renderPage('/save-favourite');
+  expect(screen.queryByRole('button', { name: CALL })).toBeNull();
+  expect(screen.queryByTestId('shisha-master-card')).toBeNull();
+  expect(waiter.watch).not.toHaveBeenCalled();
+});
+
+it('on phones the build bar is two rows: the summary, then the call button, price and Add', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  const summary = within(footer()).getByTestId('build-summary');
+  const actions = within(footer()).getByTestId('build-actions');
+  // Row 1 first, full width; row 2 after it.
+  expect(summary.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(summary.parentElement!.className).toMatch(/(^|\s)flex-col(\s|$)/);
+  expect(summary.parentElement!.className).toContain('sm:flex-row');
+  expect(within(summary).queryAllByRole('button')).toHaveLength(0);
+  expect(summary.textContent).toContain('Virginia');
+  // Chips wrap and stay inside the row instead of overflowing onto the price.
+  const chip = within(summary).getByText(/Menta/).closest('span[class*="rounded-full"]')!;
+  expect(chip.className).toContain('max-w-full');
+  const row2 = within(actions).getAllByRole('button');
+  expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
+  expect(row2[row2.length - 1].textContent).toBe('Add to Cart');
+  expect(within(actions).getByTestId('build-price')).toBeTruthy();
+});
+
+it('a called shisha master shows in the build bar without a Cancel; the help card keeps it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.click(within(footer()).getByRole('button', { name: CALL }));
+  await act(async () => {});
+  expect(within(footer()).getByText('Coming')).toBeTruthy();
+  expect(within(footer()).queryByRole('button', { name: /cancel/i })).toBeNull();
+  expect(within(screen.getByTestId('shisha-master-card')).getByRole('button', { name: /cancel/i })).toBeTruthy();
 });
 
 it('shows recommended mixes as a list, never a horizontal carousel', async () => {

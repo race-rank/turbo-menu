@@ -85,3 +85,10 @@ it('reports a dead listener, resubscribes on retry, and rings once for calls mad
   expect(onNewCall).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Table 5 is calling')).toBeTruthy();
 });
+
+it('is titled "Shisha master calls"', () => {
+  render(<WaiterCallsPanel {...props()} />);
+  act(() => emit([{ tableId: 'table-4', uid: 'a', createdAt: new Date() }]));
+  expect(screen.getByRole('heading', { name: 'Shisha master calls' })).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Shisha master calls' })).toBeTruthy();
+});
