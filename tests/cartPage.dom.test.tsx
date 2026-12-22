@@ -152,3 +152,9 @@ it('shows the tobacco and its strength label on a custom hookah line', () => {
   );
   expect(screen.getByText('Tobacco: Virginia · Strong')).toBeTruthy();
 });
+
+it('pads the page end by the bottom bar plus the live order card, so Submit is never covered', () => {
+  const { container } = renderCart();
+  const cls = (container.firstElementChild as HTMLElement).className;
+  expect(cls).toContain('var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)');
+});
