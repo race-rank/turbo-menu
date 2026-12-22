@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, GlassWater, Minus, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -13,34 +13,47 @@ import { shareWhatImSmoking } from '@/services/nowSmokingService';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { OrderPlacedOverlay } from '@/components/OrderPlacedOverlay';
 import { formatLei } from '@/services/drinkCart';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { menuHome } from '@/services/menuNav';
 
 const Cart = () => {
   const navigate = useNavigate();
   const { state, removeItem, updateQuantity, clearCart } = useCart();
   const { addOrder } = useOrderTracking();
   const isSubmittingRef = useRef(false);
+  // After "Yes, clear" the dialog and its trigger unmount, so focus would drop
+  // to <body>; send it to the empty state's "Start Shopping" instead.
+  const startShoppingRef = useRef<HTMLButtonElement>(null);
+  const justClearedRef = useRef(false);
+  const confirmClear = () => {
+    justClearedRef.current = true;
+    clearCart();
+  };
+  useEffect(() => {
+    if (justClearedRef.current && state.items.length === 0) {
+      justClearedRef.current = false;
+      startShoppingRef.current?.focus();
+    }
+  }, [state.items.length]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{
     orderId: string;
     total: number;
     table?: string;
+    items: { name: string; quantity: number }[];
   } | null>(null);
 
-  const getTableHome = () => {
-    const stored = localStorage.getItem('turbo-table') || '';
-    return stored && (stored.includes('table-') || stored.includes('bar'))
-      ? (stored.startsWith('/') ? stored : `/${stored}`)
-      : '/';
-  };
-
   const navigateBack = () => {
-    navigate(getTableHome());
+    navigate(menuHome());
   };
 
   // Stable identity: the overlay restarts its countdown timer whenever this
   // changes, so a fresh arrow every render would keep resetting it.
   const returnToMenu = useCallback(() => {
-    navigate(getTableHome());
+    navigate(menuHome());
   }, [navigate]);
 
   const handleQuantityChange = (itemId: string, newQuantity: number) => {
@@ -102,6 +115,7 @@ const Cart = () => {
         orderId: result.orderId,
         total: result.total,
         table: result.table,
+        items: orderData.items.map((i) => ({ name: i.name, quantity: i.quantity })),
       });
 
     } catch (error) {
@@ -122,6 +136,7 @@ const Cart = () => {
         orderId={placedOrder.orderId}
         total={placedOrder.total}
         table={placedOrder.table}
+        items={placedOrder.items}
         onDone={returnToMenu}
       />
     );
@@ -130,46 +145,82 @@ const Cart = () => {
   return (
     <div className="min-h-screen bg-turbo-dark text-turbo-text pb-24">
       <header className="flex items-center justify-between p-4 border-b border-border">
-        <Button variant="ghost" size="icon" className="text-turbo-text" onClick={navigateBack}>
+        <Button variant="ghost" size="icon" aria-label="Back to menu" className="text-turbo-text h-11 w-11" onClick={navigateBack}>
           <ArrowLeft className="h-6 w-6" />
         </Button>
         
         <h1 className="text-2xl font-bold tracking-wider">CART</h1>
         
-        <div className="w-10" />
+        <div className="w-11" />
       </header>
 
       <div className="container mx-auto px-4 py-6">
         {state.items.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-turbo-muted text-lg mb-4">Your cart is empty</p>
-            <Button onClick={navigateBack} className="bg-primary hover:bg-primary/90">
+            <Button ref={startShoppingRef} onClick={navigateBack} className="h-11 bg-primary hover:bg-primary/90">
               Start Shopping
             </Button>
 
           </div>
         ) : (
           <div className="space-y-6">
+            <div className="flex justify-end">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="h-11 text-turbo-muted">Clear cart</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent
+                  onCloseAutoFocus={(e) => {
+                    // Radix would refocus the trigger, which is gone once the
+                    // cart is empty; "Start Shopping" only exists then.
+                    if (!startShoppingRef.current) return;
+                    e.preventDefault();
+                    startShoppingRef.current?.focus();
+                  }}
+                >
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
+                    <AlertDialogDescription>This removes everything you have added.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    {/* Keeping the items is the safe, prominent choice; clearing is outlined red.
+                        The footer is flex-col-reverse on phones, so Keep items (last) shows on top. */}
+                    <AlertDialogAction
+                      className="h-11 mt-2 sm:mt-0 border border-red-500 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                      onClick={confirmClear}
+                    >
+                      Yes, clear
+                    </AlertDialogAction>
+                    <AlertDialogCancel className="h-11 mt-0 border-0 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground">
+                      Keep items
+                    </AlertDialogCancel>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
             <div className="space-y-4">
               {state.items.map((item) => (
                 <Card key={item.id} className="bg-turbo-card border-border">
                   <CardContent className="p-4">
-                    <div className="flex items-center gap-4">
+                    {/* Controls share the row when they fit and wrap below,
+                        right-aligned, when they don't (narrow or large text). */}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                       {item.image ? (
                         <img
                           src={item.image}
                           alt={item.name}
                           referrerPolicy={item.type === 'drink' ? 'no-referrer' : undefined}
-                          className="w-16 h-16 object-cover rounded"
+                          className="w-16 h-16 shrink-0 self-start object-cover rounded"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded bg-muted/40 flex items-center justify-center text-turbo-muted" aria-hidden="true">
+                        <div className="w-16 h-16 shrink-0 self-start rounded bg-muted/40 flex items-center justify-center text-turbo-muted" aria-hidden="true">
                           <GlassWater className="h-7 w-7" />
                         </div>
                       )}
                       
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-turbo-text">{item.name}</h3>
+                      <div className="min-w-[10rem] flex-1">
+                        <h3 className="font-semibold text-turbo-text break-words">{item.name}</h3>
                         {item.type === 'custom' && (
                           <div className="text-sm text-turbo-muted mt-1">
                             <p>{`Hookah: ${item.hookah}`}</p>
@@ -194,35 +245,21 @@ const Cart = () => {
                         )}
                         <p className="text-amber-400 font-bold mt-2">{formatLei(item.price)}</p>
                       </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8"
-                          onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                        >
+                      <div className="ml-auto flex items-center gap-2">
+                        <Button variant="outline" size="icon" className="h-11 w-11" aria-label={`One less ${item.name}`}
+                          onClick={() => handleQuantityChange(item.id, item.quantity - 1)}>
                           <Minus className="h-4 w-4" />
                         </Button>
-                        <span className="w-8 text-center">{item.quantity}</span>
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8"
-                          onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                        >
+                        <span className="w-8 text-center"><span className="sr-only">Quantity </span>{item.quantity}</span>
+                        <Button variant="outline" size="icon" className="h-11 w-11" aria-label={`One more ${item.name}`}
+                          onClick={() => handleQuantityChange(item.id, item.quantity + 1)}>
                           <Plus className="h-4 w-4" />
                         </Button>
+                        <Button variant="ghost" size="icon" className="h-11 w-11 text-red-500 hover:text-red-600" aria-label={`Remove ${item.name}`}
+                          onClick={() => handleRemoveItem(item.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                      
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="text-red-500 hover:text-red-600"
-                        onClick={() => handleRemoveItem(item.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -237,18 +274,11 @@ const Cart = () => {
                 </div>
                 <div className="space-y-2">
                   <Button
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                    className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground"
                     onClick={handleOrderSubmission}
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? 'Submitting...' : 'Submit Order'}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={clearCart}
-                  >
-                    Clear Cart
                   </Button>
                 </div>
               </CardContent>

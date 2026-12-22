@@ -35,6 +35,7 @@ import type { FavoriteCombo } from '@/services/favoritesService';
 import { useAuth } from '@/contexts/AuthContext';
 import { ADDONS, ADDON_PRICES } from '@/services/addons';
 import { isValidTableId } from '@/services/tableValidation';
+import { rememberMenu } from '@/services/menuNav';
 import { HookahOfTheDayCard } from '@/components/HookahOfTheDayCard';
 import { hookahOfTheDayCartItem, resolveHookahOfTheDay } from '@/services/hookahOfTheDay';
 import type { FeaturedHookah } from '@/types/database';
@@ -737,6 +738,7 @@ const Index = () => {
   };
   
   useEffect(() => {
+    rememberMenu('hookah');
     if (location.pathname.includes('table-') || location.pathname.includes('bar')) {
       setTable(location.pathname);
       localStorage.setItem('turbo-table', location.pathname);

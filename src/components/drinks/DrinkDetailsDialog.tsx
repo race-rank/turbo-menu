@@ -1,5 +1,6 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { X } from 'lucide-react';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Drink } from '@/services/drinksFeed';
 import { formatLei } from '@/services/drinkCart';
 import { DrinkPicture } from './DrinkPicture';
@@ -15,7 +16,17 @@ interface DrinkDetailsDialogProps {
 
 export const DrinkDetailsDialog: React.FC<DrinkDetailsDialogProps> = ({ drink, quantity, onAdd, onRemove, onClose }) => (
   <Dialog open={drink !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="sm:max-w-md bg-turbo-card border-border max-h-[90vh] overflow-y-auto">
+    {/* The shared DialogContent appends a 16 px close button (its only direct
+        button.absolute child); hide it here and show a 44 px one instead. */}
+    <DialogContent className="sm:max-w-md bg-turbo-card border-border max-h-[90vh] overflow-y-auto [&>button.absolute]:hidden">
+      <div className="absolute right-1 top-1 z-10">
+        <DialogClose
+          aria-label="Close"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/20 hover:bg-black/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="h-5 w-5" />
+        </DialogClose>
+      </div>
       {drink && (
         <>
           <DrinkPicture

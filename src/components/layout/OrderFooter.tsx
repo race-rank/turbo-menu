@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShoppingCart, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { StickyFooter } from './StickyFooter';
 import { formatLei } from '@/services/drinkCart';
+import { pluralItems } from '@/services/menuNav';
 
 export interface BuildState {
   hookahName?: string | null;
@@ -32,8 +33,32 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   const { state, getItemCount } = useCart();
 
   const itemCount = getItemCount();
+
   const hasBuild =
     !!build && (!!build.hookahName || !!build.tobaccoLabel || build.flavors.length > 0);
+  const showsCartBar = !hasBuild && !saveMode;
+
+  // A short pulse when something is added: the confirmation the drinks page
+  // used to give with a toast, without covering the header. Only when the cart
+  // bar is what is on screen, and only for increases after mount. A timer, not
+  // animationend, ends it: with reduced motion there is no animation to end.
+  // bumpSeq keys the pulsing element so a fast second add restarts it.
+  const [bump, setBump] = useState(false);
+  const [bumpSeq, setBumpSeq] = useState(0);
+  const lastCount = useRef(itemCount);
+  useEffect(() => {
+    const grew = itemCount > lastCount.current;
+    lastCount.current = itemCount;
+    if (grew && showsCartBar) {
+      setBump(true);
+      setBumpSeq((n) => n + 1);
+    }
+  }, [itemCount, showsCartBar]);
+  useEffect(() => {
+    if (!bump) return;
+    const t = setTimeout(() => setBump(false), 350);
+    return () => clearTimeout(t);
+  }, [bump, bumpSeq]);
 
   if (saveMode && !hasBuild) return null;
 
@@ -91,15 +116,23 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   if (primaryAction) {
     return (
       <StickyFooter>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm">
+        <div
+          data-testid="cart-bar"
+          data-bump={bump ? 'true' : 'false'}
+          className="flex items-center justify-between gap-3"
+        >
+          <div
+            key={bumpSeq}
+            data-testid="cart-bump"
+            className={`flex items-center gap-2 text-sm ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
+          >
             <ShoppingCart className="h-4 w-4 text-primary" />
-            <span className="text-turbo-muted">{`${itemCount} items`}</span>
+            <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
             <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
           </div>
           <Button
             size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
             onClick={primaryAction.onClick}
             disabled={primaryAction.disabled}
           >
@@ -112,15 +145,23 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
 
   return (
     <StickyFooter>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm">
+      <div
+        data-testid="cart-bar"
+        data-bump={bump ? 'true' : 'false'}
+        className="flex items-center justify-between gap-3"
+      >
+        <div
+          key={bumpSeq}
+          data-testid="cart-bump"
+          className={`flex items-center gap-2 text-sm ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
+        >
           <ShoppingCart className="h-4 w-4 text-primary" />
-          <span className="text-turbo-muted">{`${itemCount} items`}</span>
+          <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
           <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
         </div>
         <Button
           size="sm"
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
           onClick={() => navigate('/cart')}
         >
           View Cart
