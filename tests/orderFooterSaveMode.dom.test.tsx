@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import './support/animationEvents';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import React, { useEffect } from 'react';
@@ -59,5 +60,31 @@ describe('OrderFooter in save mode', () => {
     renderFooter({ build });
 
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeTruthy();
+  });
+});
+
+describe('cart bar', () => {
+  it('says "1 item" and bumps when the count goes up', async () => {
+    const { act } = await import('@testing-library/react');
+    let add: (() => void) | null = null;
+    function Adder() {
+      const { addItem } = useCart();
+      add = () => addItem({ id: 'y', type: 'mix', name: 'Mix', price: 10, image: '', comboId: 'mix:y', table: '/table-1' });
+      return null;
+    }
+    render(
+      <MemoryRouter>
+        <CartProvider>
+          <Adder />
+          <OrderFooter />
+        </CartProvider>
+      </MemoryRouter>,
+    );
+    act(() => add!());
+    expect(screen.getByText('1 item')).toBeTruthy();
+    const bar = screen.getByTestId('cart-bar');
+    expect(bar.getAttribute('data-bump')).toBe('true');
+    act(() => { bar.dispatchEvent(new Event('animationend', { bubbles: true })); });
+    expect(bar.getAttribute('data-bump')).toBe('false');
   });
 });

@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShoppingCart, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { StickyFooter } from './StickyFooter';
 import { formatLei } from '@/services/drinkCart';
+import { pluralItems } from '@/services/menuNav';
 
 export interface BuildState {
   hookahName?: string | null;
@@ -32,6 +33,15 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   const { state, getItemCount } = useCart();
 
   const itemCount = getItemCount();
+
+  // A short pulse when something is added: the confirmation the drinks page
+  // used to give with a toast, without covering the header.
+  const [bump, setBump] = useState(false);
+  const lastCount = useRef(itemCount);
+  useEffect(() => {
+    if (itemCount > lastCount.current) setBump(true);
+    lastCount.current = itemCount;
+  }, [itemCount]);
   const hasBuild =
     !!build && (!!build.hookahName || !!build.tobaccoLabel || build.flavors.length > 0);
 
@@ -91,15 +101,20 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   if (primaryAction) {
     return (
       <StickyFooter>
-        <div className="flex items-center justify-between gap-3">
+        <div
+          data-testid="cart-bar"
+          data-bump={bump ? 'true' : 'false'}
+          onAnimationEnd={() => setBump(false)}
+          className={`flex items-center justify-between gap-3 ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
+        >
           <div className="flex items-center gap-2 text-sm">
             <ShoppingCart className="h-4 w-4 text-primary" />
-            <span className="text-turbo-muted">{`${itemCount} items`}</span>
+            <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
             <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
           </div>
           <Button
             size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
             onClick={primaryAction.onClick}
             disabled={primaryAction.disabled}
           >
@@ -112,15 +127,20 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
 
   return (
     <StickyFooter>
-      <div className="flex items-center justify-between gap-3">
+      <div
+        data-testid="cart-bar"
+        data-bump={bump ? 'true' : 'false'}
+        onAnimationEnd={() => setBump(false)}
+        className={`flex items-center justify-between gap-3 ${bump ? 'motion-safe:animate-cart-bump' : ''}`}
+      >
         <div className="flex items-center gap-2 text-sm">
           <ShoppingCart className="h-4 w-4 text-primary" />
-          <span className="text-turbo-muted">{`${itemCount} items`}</span>
+          <span className="text-turbo-muted">{pluralItems(itemCount)}</span>
           <span className="text-amber-400 font-bold">{formatLei(state.total)}</span>
         </div>
         <Button
           size="sm"
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5"
           onClick={() => navigate('/cart')}
         >
           View Cart
