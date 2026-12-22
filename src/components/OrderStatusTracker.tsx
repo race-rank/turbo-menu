@@ -12,6 +12,7 @@ import { formatLei } from '@/services/drinkCart';
 export const OrderStatusTracker: React.FC = () => {
   const { activeOrders, removeOrder } = useOrderTracking();
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [stackOpen, setStackOpen] = useState(false);
   const location = useLocation();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -83,9 +84,37 @@ export const OrderStatusTracker: React.FC = () => {
     setExpandedOrder(expandedOrder === orderId ? null : orderId);
   };
 
+  // Several live orders stacked to ~30% of a phone: they collapse to one
+  // summary card that expands on tap.
+  const several = activeOrders.length > 1;
+  const latest = activeOrders.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
+  const shown = several && !stackOpen ? [] : activeOrders;
+
   return (
-    <div ref={ref} data-testid="order-status-tracker" className="fixed bottom-0 left-0 right-0 z-50 pb-4 px-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto">
-      {activeOrders.map(order => (
+    <div
+      ref={ref}
+      data-testid="order-status-tracker"
+      // Above the bottom bar, never over it: StickyFooter publishes its height.
+      style={{ bottom: 'var(--order-footer-h, 0px)' }}
+      className="fixed left-0 right-0 z-50 pb-2 px-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto"
+    >
+      {several && (
+        <Card className="bg-turbo-card border border-primary shadow-lg">
+          <CardContent className="p-0">
+            <button
+              type="button"
+              aria-expanded={stackOpen}
+              onClick={() => setStackOpen((open) => !open)}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {getStatusIcon(latest.status)}
+              <span className="flex-1 font-medium">{`${activeOrders.length} orders · latest: ${getStatusText(latest.status)}`}</span>
+              {stackOpen ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </CardContent>
+        </Card>
+      )}
+      {shown.map(order => (
         <Card 
           key={order.orderId}
           className={cn(
@@ -93,35 +122,37 @@ export const OrderStatusTracker: React.FC = () => {
             order.status === 'completed' ? "border-green-500" : "border-primary"
           )}
         >
-          <CardContent className="p-4">
-            <div className="flex justify-between items-center mb-3">
+          <CardContent className="p-3">
+            <div className="flex justify-between items-center mb-2">
               <div className="flex items-center gap-2">
                 {getStatusIcon(order.status)}
                 <span className="font-medium">{`Order #${formatOrderId(order.orderId)}`}</span>
               </div>
               
-              <div className="flex items-center gap-2">
+              <div className="flex items-center">
                 <Button 
                   variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
+                  size="icon" 
+                  className="h-11 w-11"
+                  aria-expanded={expandedOrder === order.orderId}
+                  aria-label={expandedOrder === order.orderId ? 'Hide order details' : 'Show order details'}
                   onClick={() => toggleOrderDetails(order.orderId)}
                 >
                   {expandedOrder === order.orderId ? (
-                    <ChevronUp className="h-4 w-4" />
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
                   )}
                 </Button>
                 
                 <Button 
                   variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
+                  size="icon" 
+                  className="h-11 w-11"
+                  aria-label="Dismiss order"
                   onClick={() => removeOrder(order.orderId)}
                 >
-                  <X className="h-4 w-4" />
-                  <span className="sr-only">Dismiss</span>
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>

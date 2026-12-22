@@ -12,6 +12,8 @@ export interface BuildState {
   tobaccoLabel?: string | null;
   flavors: { id: string; name: string; percentage?: number }[];
   flavorMax: number;
+  /** The running price of the build, shown before Add. */
+  price?: number;
   complete: boolean;
   onAdd: () => void;
   onRemoveFlavor?: (id: string) => void;
@@ -26,9 +28,16 @@ interface OrderFooterProps {
    * cart summary is hidden - nothing on this screen is ordered.
    */
   saveMode?: boolean;
+  /**
+   * Bumped after an add: View Cart takes focus, so keyboard and screen reader
+   * users land where the order continues instead of at the top of the page.
+   */
+  focusCartToken?: number;
+  /** "Save as favourite?" under the cart summary, inline (never a modal). */
+  saveOffer?: { onSave: () => void; onDismiss: () => void } | null;
 }
 
-export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, saveMode = false }) => {
+export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, saveMode = false, focusCartToken = 0, saveOffer = null }) => {
   const navigate = useNavigate();
   const { state, getItemCount } = useCart();
 
@@ -46,6 +55,10 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   const [bump, setBump] = useState(false);
   const [bumpSeq, setBumpSeq] = useState(0);
   const lastCount = useRef(itemCount);
+  const viewCartRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focusCartToken > 0) viewCartRef.current?.focus();
+  }, [focusCartToken]);
   useEffect(() => {
     const grew = itemCount > lastCount.current;
     lastCount.current = itemCount;
@@ -111,17 +124,23 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
               <div className="text-turbo-muted mt-1">{`Pick up to ${build.flavorMax} flavors`}</div>
             )}
           </div>
-          <Button
-            size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
-            onClick={(e) => {
-              e.stopPropagation();
-              build.onAdd();
-            }}
-            disabled={!build.complete}
-          >
-            {saveMode ? 'Save to favourites' : 'Add to Cart'}
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {typeof build.price === 'number' && !saveMode && (
+              <span data-testid="build-price" className="text-sm font-bold text-amber-400 whitespace-nowrap">
+                {formatLei(build.price)}
+              </span>
+            )}
+            <Button
+              className="h-11 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 whitespace-nowrap"
+              onClick={(e) => {
+                e.stopPropagation();
+                build.onAdd();
+              }}
+              disabled={!build.complete}
+            >
+              {saveMode ? 'Save to favourites' : 'Add to Cart'}
+            </Button>
+          </div>
         </div>
       </StickyFooter>
     );
@@ -158,6 +177,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
       >
         {summary}
         <Button
+          ref={viewCartRef}
           size="sm"
           className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5 whitespace-nowrap"
           onClick={() => navigate('/cart')}
@@ -165,6 +185,23 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           View Cart
         </Button>
       </div>
+      {saveOffer && (
+        <div
+          role="group"
+          aria-label="Save as favourite?"
+          className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2"
+        >
+          <span className="text-sm text-turbo-text">Save as favourite?</span>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button variant="outline" className="h-11 px-4" onClick={saveOffer.onSave}>
+              Save
+            </Button>
+            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="No thanks" onClick={saveOffer.onDismiss}>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      )}
     </StickyFooter>
   );
 };

@@ -25,6 +25,9 @@ export interface CartItem {
   table: string;
   tobaccoType?: 'virginia' | 'darkblend' | 'cigarleaf' | 'mix';
   tobaccoStrength?: number;
+  // "Light" / "Medium" / "Strong", relative to the tobacco's range (see
+  // hookahStrength.ts). Cart display only: orders keep the number.
+  strengthLabel?: string;
   hookah?: string;
   flavors?: string[];
   flavorPercentages?: Record<string, number>;

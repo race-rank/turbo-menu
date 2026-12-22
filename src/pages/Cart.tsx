@@ -19,6 +19,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { menuHome } from '@/services/menuNav';
+import { tobaccoDisplayName } from '@/services/hookahBuild';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -144,7 +145,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-turbo-dark text-turbo-text pb-24">
+    <div className="min-h-screen bg-turbo-dark text-turbo-text pb-[max(6rem,calc(var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)_+_1rem))]">
       <header className="flex items-center justify-between p-4 border-b border-border">
         <Button variant="ghost" size="icon" aria-label="Back to menu" className="text-turbo-text h-11 w-11" onClick={navigateBack}>
           <ArrowLeft className="h-6 w-6" />
@@ -225,6 +226,9 @@ const Cart = () => {
                         {item.type === 'custom' && (
                           <div className="text-sm text-turbo-muted mt-1">
                             <p>{`Hookah: ${item.hookah}`}</p>
+                            {item.tobaccoType && (
+                              <p>{`Tobacco: ${tobaccoDisplayName(item.tobaccoType, [])}${item.strengthLabel ? ` · ${item.strengthLabel}` : ''}`}</p>
+                            )}
                             <p>{`Flavors: ${item.flavors?.join(', ')}`}</p>
                             {(item.hasLED || item.hasColoredWater || item.hasAlcohol || item.hasFruits) && (
                               <div className="flex flex-wrap gap-1 mt-1">
