@@ -495,3 +495,25 @@ it('mix cards show what is in them when set, else the promo text', async () => {
   expect(turbo.textContent).toContain('Guess the three flavours');
   expect(turbo.textContent).not.toContain("What's in it");
 });
+
+it('on phones the cart bar is two rows too: count and total, then the call button and View Cart', async () => {
+  await renderPage();
+  buildAndAdd();
+  const bar = within(footer()).getByTestId('cart-bar');
+  const summary = within(bar).getByTestId('cart-summary');
+  const actions = within(bar).getByTestId('cart-actions');
+  expect(bar.className).toMatch(/(^|\s)flex-col(\s|$)/);
+  expect(bar.className).toContain('sm:flex-row');
+  expect(summary.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(summary).queryAllByRole('button')).toHaveLength(0);
+  expect(summary.textContent).toContain('1 item');
+  expect(summary.textContent).toContain('85 Lei');
+  // Row 2 wraps rather than letting a long called pill push into View Cart.
+  expect(actions.className).toContain('flex-wrap');
+  const row2 = within(actions).getAllByRole('button');
+  expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
+  expect(row2[row2.length - 1].textContent).toBe('View Cart');
+  // The "Save as favourite?" row stays below, its own row.
+  const offer = within(footer()).getByRole('group', { name: 'Save as favourite?' });
+  expect(bar.contains(offer)).toBe(false);
+});

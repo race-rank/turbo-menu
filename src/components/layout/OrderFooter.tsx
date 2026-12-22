@@ -100,11 +100,43 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
     </div>
   );
 
+  /**
+   * The cart bar. With a leading control (the hookah page's shisha master),
+   * phones get two rows like the build bar: count and total on top; the
+   * control and the button below, wrapping rather than overlapping when the
+   * control grows (its called state, large text). From sm up, one row.
+   * Without one (drinks), one row as before.
+   */
+  const cartBar = (button: React.ReactNode) => (
+    leading ? (
+      <div
+        data-testid="cart-bar"
+        data-bump={bump ? 'true' : 'false'}
+        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+      >
+        <div data-testid="cart-summary" className="min-w-0 sm:order-2 sm:flex-1">{summary}</div>
+        <div data-testid="cart-actions" className="flex flex-wrap items-center justify-between gap-2 sm:contents">
+          <LeadSlot className="sm:order-1">{leading(false)}</LeadSlot>
+          <div className="ml-auto shrink-0 sm:order-3 sm:ml-0">{button}</div>
+        </div>
+      </div>
+    ) : (
+      <div
+        data-testid="cart-bar"
+        data-bump={bump ? 'true' : 'false'}
+        className="flex items-center justify-between gap-3"
+      >
+        <div className="flex min-w-0 items-center gap-3">{summary}</div>
+        {button}
+      </div>
+    )
+  );
+
   if (!hasBuild && itemCount === 0 && !primaryAction) {
     if (!leading) return null;
     return (
       <StickyFooter>
-        <div className="flex items-center gap-3">{leading && <LeadSlot>{leading(false)}</LeadSlot>}</div>
+        <div className="flex flex-wrap items-center gap-3">{leading && <LeadSlot>{leading(false)}</LeadSlot>}</div>
       </StickyFooter>
     );
   }
@@ -147,7 +179,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
                 ))}
               </div>
             ) : (
-              <div className="text-turbo-muted mt-1">{`Pick up to ${build.flavorMax} flavors`}</div>
+              <div className="text-turbo-muted mt-1">{`Pick up to ${build.flavorMax} flavours`}</div>
             )}
           </div>
           <div data-testid="build-actions" className="flex items-center justify-between gap-2 sm:contents">
@@ -178,12 +210,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
   if (primaryAction) {
     return (
       <StickyFooter>
-        <div
-          data-testid="cart-bar"
-          data-bump={bump ? 'true' : 'false'}
-          className="flex items-center justify-between gap-3"
-        >
-          <div className="flex min-w-0 items-center gap-3">{leading && <LeadSlot>{leading(false)}</LeadSlot>}{summary}</div>
+        {cartBar(
           <Button
             size="sm"
             className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-11 px-5 whitespace-nowrap"
@@ -191,20 +218,15 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
             disabled={primaryAction.disabled}
           >
             {primaryAction.label}
-          </Button>
-        </div>
+          </Button>,
+        )}
       </StickyFooter>
     );
   }
 
   return (
     <StickyFooter>
-      <div
-        data-testid="cart-bar"
-        data-bump={bump ? 'true' : 'false'}
-        className="flex items-center justify-between gap-3"
-      >
-        <div className="flex min-w-0 items-center gap-3">{leading && <LeadSlot>{leading(false)}</LeadSlot>}{summary}</div>
+      {cartBar(
         <Button
           ref={viewCartRef}
           size="sm"
@@ -212,8 +234,8 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
           onClick={() => navigate('/cart')}
         >
           View Cart
-        </Button>
-      </div>
+        </Button>,
+      )}
       {saveOffer && (
         <div
           role="group"
