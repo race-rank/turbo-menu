@@ -65,6 +65,8 @@ vi.mock('../src/hooks/useDrinksMenu', () => ({ useDrinksMenu: () => hookState })
 vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
 vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
 vi.mock('../src/hooks/use-toast', () => ({ toast: vi.fn() }));
+const popularState = { ids: [] as number[] };
+vi.mock('../src/hooks/usePopularDrinks', () => ({ usePopularDrinks: () => popularState.ids }));
 const { default: Drinks } = await import('../src/pages/Drinks');
 const { CartProvider } = await import('../src/contexts/CartContext');
 const { toast } = await import('../src/hooks/use-toast');
@@ -92,6 +94,7 @@ beforeEach(() => {
   hookState.menu = MENU;
   hookState.status = 'ready';
   hookState.retry = vi.fn();
+  popularState.ids = [];
 });
 afterEach(() => {
   cleanup();
@@ -465,4 +468,62 @@ it('uses 44px targets and AA colours for Add and the stepper', () => {
   for (const tile of within(tiles()).getAllByRole('button')) {
     expect(tile.className).toMatch(/\bh-24\b/);
   }
+});
+
+// ---------------------------------------------------------------- Popular
+const BIG: DrinksMenu = {
+  fetchedAtMs: 1,
+  categories: [
+    { id: 10, name: 'Cocktails', drinks: [drink(51, 'Negroni', 30, 10, 'Cocktails'), drink(52, 'Mojito', 28, 10, 'Cocktails'), drink(53, 'Spritz', 27, 10, 'Cocktails')] },
+    { id: 20, name: 'Răcoritoare', drinks: [drink(61, 'Cola', 12, 20, 'Răcoritoare'), drink(62, 'Fanta', 12, 20, 'Răcoritoare'), drink(63, 'Sprite', 12, 20, 'Răcoritoare')] },
+  ],
+};
+const articles = (root: HTMLElement) => within(root).getAllByRole('article').map((a) => a.getAttribute('aria-label'));
+
+it('Popular stays hidden while fewer than 5 stored ids are on the menu', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 999, 998, 52, 62]; // 4 live, 2 gone
+  renderPage();
+  expect(screen.queryByRole('region', { name: 'Popular' })).toBeNull();
+  expect(within(tiles()).queryByRole('button', { name: /Popular/ })).toBeNull();
+  expect(screen.queryByText('Popular')).toBeNull();
+});
+
+it('Popular shows first, as a section, a tile and a sheet row, once 5 ids are live', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 999, 52, 62, 53];
+  renderPage();
+  const section = screen.getByRole('region', { name: 'Popular' });
+  expect(articles(section)).toEqual(['Cola', 'Negroni', 'Mojito', 'Fanta', 'Spritz']);
+  // Normal vertical rows, no scroller.
+  expect(section.querySelector('[class*="overflow-x"]')).toBeNull();
+  const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'));
+  expect(regions[0]).toBe('drinks-cat--1-h');
+  expect(within(tiles()).getAllByRole('button')[0].textContent).toBe('Popular5 drinks');
+
+  fireEvent.click(within(tiles()).getByRole('button', { name: /^Popular/ }));
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  const rows = within(sheet).getAllByRole('button').map((b) => b.textContent);
+  expect(rows[1]).toMatch(/^Popular5 drinks/);
+});
+
+it('popular drinks carry the Popular tag wherever they appear', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 52, 62, 53];
+  renderPage();
+  const inCocktails = screen.getByRole('region', { name: 'Cocktails' });
+  const negroni = within(inCocktails).getByRole('article', { name: 'Negroni' });
+  expect(within(negroni).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Popular']);
+  const sprite = within(screen.getByRole('region', { name: 'Soft drinks' })).getByRole('article', { name: 'Sprite' });
+  expect(within(sprite).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Alcohol-free']);
+
+  typeSearch('cola');
+  expect(within(screen.getByRole('article', { name: 'Cola' })).getByText('Popular')).toBeTruthy();
+  fireEvent.click(within(screen.getByRole('article', { name: 'Cola' })).getByText('Cola description'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(within(dialog).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Popular', 'Alcohol-free']);
 });

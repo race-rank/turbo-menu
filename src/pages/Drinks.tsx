@@ -23,10 +23,14 @@ import { useDrinksMenu } from '@/hooks/useDrinksMenu';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { drinkCartItem, drinkComboId } from '@/services/drinkCart';
 import { isValidTableId, TURBO_TABLE_STORAGE_KEY } from '@/services/tableValidation';
-import type { Drink } from '@/services/drinksFeed';
+import type { Drink, DrinkCategory } from '@/services/drinksFeed';
+import { usePopularDrinks } from '@/hooks/usePopularDrinks';
+import { POPULAR_MIN_SHOWN } from '@/services/popularDrinks';
 import { rememberMenu, pluralItems } from '@/services/menuNav';
 
 const sectionId = (categoryId: number) => `drinks-cat-${categoryId}`;
+/** The Popular pseudo category; feed ids are positive and Other is 0. */
+const POPULAR_ID = -1;
 /** The picker bar's height (44 px button + padding), for the scroll-spy band. */
 const PICKER_BAR_PX = 64;
 
@@ -126,8 +130,19 @@ const Drinks = () => {
     updateQuantity(drinkComboId(drink.productId), quantityOf(drink) - 1);
   };
 
-  const categories = menu?.categories ?? [];
-  const ready = status === 'ready' && categories.length > 0;
+  const feedCategories = menu?.categories ?? [];
+  const ready = status === 'ready' && feedCategories.length > 0;
+
+  // Popular: the stored ids still on the menu, shown (first, as a normal
+  // section, tile and sheet row) only when at least 5 of them are.
+  const popularIds = usePopularDrinks();
+  const popular = useMemo<DrinkCategory | null>(() => {
+    const byId = new Map(feedCategories.flatMap((c) => c.drinks.map((d) => [d.productId, d] as const)));
+    const drinks = popularIds.flatMap((id) => byId.get(id) ?? []);
+    return drinks.length >= POPULAR_MIN_SHOWN ? { id: POPULAR_ID, name: 'Popular', drinks } : null;
+  }, [feedCategories, popularIds]);
+  const isPopular = (drink: Drink) => !!popular?.drinks.some((d) => d.productId === drink.productId);
+  const categories = useMemo(() => (popular ? [popular, ...feedCategories] : feedCategories), [popular, feedCategories]);
 
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -227,6 +242,7 @@ const Drinks = () => {
                       <DrinkRow
                         drink={drink}
                         label={categoryLabel(drink.categoryName)}
+                        popular={isPopular(drink)}
                         quantity={quantityOf(drink)}
                         onAdd={() => addDrink(drink)}
                         onRemove={() => removeDrink(drink)}
@@ -265,6 +281,7 @@ const Drinks = () => {
                   <DrinkRow
                     key={drink.productId}
                     drink={drink}
+                    popular={isPopular(drink)}
                     quantity={quantityOf(drink)}
                     onAdd={() => addDrink(drink)}
                     onRemove={() => removeDrink(drink)}
@@ -287,6 +304,7 @@ const Drinks = () => {
       />
       <DrinkDetailsSheet
         drink={openDrink}
+        popular={openDrink ? isPopular(openDrink) : false}
         quantity={openDrink ? quantityOf(openDrink) : 0}
         onAdd={() => openDrink && addDrink(openDrink)}
         onRemove={() => openDrink && removeDrink(openDrink)}
