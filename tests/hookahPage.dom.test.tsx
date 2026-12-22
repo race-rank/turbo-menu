@@ -311,3 +311,10 @@ it('save mode still saves the build as a favourite and orders nothing', async ()
   expect(cartSpy.items).toHaveLength(0);
   expect(screen.getByTestId('where').textContent).toBe('/account');
 });
+
+it('shows recommended mixes as a list, never a horizontal carousel', async () => {
+  await renderPage();
+  expect(screen.getByRole('list', { name: 'Recommended mixes' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Next slide|Previous slide/ })).toBeNull();
+  expect(document.querySelector('[aria-roledescription="carousel"]')).toBeNull();
+});

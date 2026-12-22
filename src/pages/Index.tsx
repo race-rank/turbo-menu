@@ -1,6 +1,4 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import Autoplay from 'embla-carousel-autoplay';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Search, ShoppingCart, Trash2, Shuffle, Star } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -128,7 +126,6 @@ const Index = () => {
   const step2Ref = useRef<HTMLElement>(null);
   const step3Ref = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
-  const mixAutoplay = useRef(Autoplay({ delay: 4000, stopOnInteraction: false, stopOnMouseEnter: true }));
   const [mixDialogId, setMixDialogId] = useState<string | null>(null);
   // Same object shape resolveReorder takes; memoised so the hook's callback
   // and every card's resolution are not rebuilt on each keystroke.
@@ -825,14 +822,11 @@ const Index = () => {
           <section>
             <h2 className="text-xl font-semibold mb-6">Recommended Mixes</h2>
             {isLoading ? <MixSkeletons /> : (
-            <Carousel
-              opts={{ align: 'start', loop: true }}
-              plugins={[mixAutoplay.current as unknown as never]}
-              className="w-full"
-            >
-              <CarouselContent>
+            // A plain grid, not a swipe carousel: customers don't discover
+            // horizontal scrolling, and the carousel's arrows overflowed tablets.
+            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Recommended mixes">
                 {recommendedMixes.map((mix) => (
-                  <CarouselItem key={mix.id} className="basis-full md:basis-1/2 lg:basis-1/3">
+                  <li key={mix.id}>
                     <Card className="bg-turbo-card border-border overflow-hidden h-full">
                       <CardContent className="p-0">
                         <div className={`${mix.bgColor} p-4 text-center relative`}>
@@ -893,12 +887,9 @@ const Index = () => {
                         </div>
                       </CardContent>
                     </Card>
-                  </CarouselItem>
+                  </li>
                 ))}
-              </CarouselContent>
-              <CarouselPrevious className="hidden md:flex" />
-              <CarouselNext className="hidden md:flex" />
-            </Carousel>
+            </ul>
             )}
           </section>
           {!isLoading && (
