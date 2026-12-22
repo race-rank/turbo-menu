@@ -85,7 +85,8 @@ export const OrderPlacedOverlay: React.FC<OrderPlacedOverlayProps> = ({
         <Button variant="outline" className="w-full max-w-xs h-11" onClick={onDone}>
           Back to menu now
         </Button>
-        <p className="mt-3 text-xs text-turbo-muted">
+        {/* Hidden from screen readers: re-reading it every second is noise. */}
+        <p className="mt-3 text-xs text-turbo-muted" aria-hidden="true">
           {remaining > 0
             ? `Returning to the menu in ${remaining}…`
             : 'Returning to the menu…'}

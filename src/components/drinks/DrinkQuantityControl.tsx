@@ -42,7 +42,7 @@ export const DrinkQuantityControl: React.FC<DrinkQuantityControlProps> = ({ name
       >
         <Minus className="h-4 w-4" />
       </Button>
-      <span aria-label="Quantity" aria-live="polite" className="font-bold text-amber-300">{String(quantity)}</span>
+      <span aria-live="polite" className="font-bold text-amber-300"><span className="sr-only">Quantity </span>{String(quantity)}</span>
       <Button
         variant="ghost"
         size="icon"

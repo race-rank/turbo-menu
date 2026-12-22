@@ -58,6 +58,11 @@ const renderPage = (path = '/drinks') => render(
   </CartProvider>,
 );
 const card = (name: string) => screen.getByRole('article', { name });
+/** The stepper count, read from its visually hidden "Quantity n" text; null when there is no stepper. */
+const qty = (name: string): string | null => {
+  const el = within(card(name)).queryByText((_, e) => e?.tagName === 'SPAN' && /^Quantity \d+$/.test(e.textContent ?? ''));
+  return el ? (el.textContent ?? '').replace('Quantity ', '') : null;
+};
 
 beforeEach(() => {
   hookState.menu = MENU;
@@ -81,9 +86,9 @@ it('Add with a table turns into a stepper that counts up and down', () => {
   localStorage.setItem('turbo-table', '/table-4');
   renderPage();
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
-  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('1');
+  expect(qty('Cola')).toBe('1');
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One more Cola' }));
-  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
+  expect(qty('Cola')).toBe('2');
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
   expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
@@ -95,7 +100,7 @@ it('a fast double tap on Add adds two and shows no "Added to cart" toast', () =>
   const add = within(card('Cola')).getByRole('button', { name: 'Add Cola' });
   // Both taps land before React re-renders the button into a stepper.
   act(() => { add.click(); add.click(); });
-  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
+  expect(qty('Cola')).toBe('2');
   // The footer bump confirms the add; a toast would cover the header.
   expect(vi.mocked(toast).mock.calls.some(([t]) => t?.title === 'Added to cart')).toBe(false);
 });
@@ -105,7 +110,7 @@ it('Add without a table shows the table toast and adds nothing', () => {
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
   expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No table selected' }));
   expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
-  expect(within(card('Cola')).queryByLabelText('Quantity')).toBeNull();
+  expect(qty('Cola')).toBeNull();
 });
 
 it('opens the details with the nutrition table', () => {
@@ -114,6 +119,24 @@ it('opens the details with the nutrition table', () => {
   const dialog = screen.getByRole('dialog');
   expect(within(dialog).getByText('Nutrition (per portion)')).toBeTruthy();
   expect(within(dialog).getByText('0 g')).toBeTruthy();
+});
+
+it('the details dialog has one 44 px Close button', () => {
+  // The CSS Tailwind generates for the arbitrary variant that hides the
+  // default 16 px close, so jsdom applies it to the accessibility tree.
+  const style = document.createElement('style');
+  style.textContent = '.\\[\\&\\>button\\.absolute\\]\\:hidden>button.absolute{display:none}';
+  document.head.appendChild(style);
+  try {
+    renderPage();
+    fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
+    const closes = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' });
+    expect(closes).toHaveLength(1);
+    expect(closes[0].className).toContain('h-11');
+    expect(closes[0].className).toContain('w-11');
+  } finally {
+    style.remove();
+  }
 });
 
 it('shows skeletons while loading', () => {
@@ -141,7 +164,7 @@ it('the drinks QR /drinks/table-N sets the table, so ordering works', () => {
   renderPage('/drinks/table-7');
   expect(localStorage.getItem('turbo-table')).toBe('/table-7');
   fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
-  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('1');
+  expect(qty('Cola')).toBe('1');
 });
 
 it('the bar QR /drinks/bar sets the bar', () => {

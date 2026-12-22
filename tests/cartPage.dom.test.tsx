@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import './support/animationEvents';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React, { useEffect } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -61,6 +61,29 @@ it('labels the row controls and the back button', () => {
   expect(screen.getByRole('button', { name: 'One more Negroni' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Remove Negroni' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Back to menu' })).toBeTruthy();
+  // The count reads "Quantity 1": a hidden prefix, not an aria-label on a span.
+  expect(screen.getByText('Quantity', { exact: false }).parentElement?.textContent).toBe('Quantity 1');
+});
+
+it('keeps the row controls in the row, wrapping below only when they do not fit', () => {
+  renderCart();
+  const controls = screen.getByRole('button', { name: 'One less Negroni' }).parentElement!;
+  expect(controls.className).toContain('ml-auto');
+  expect(controls.parentElement!.className).toContain('flex-wrap');
+  expect(within(controls.parentElement!).getByText('Negroni')).toBeTruthy();
+});
+
+it('back goes to the hookah table when no menu was remembered', () => {
+  renderCart();
+  fireEvent.click(screen.getByRole('button', { name: 'Back to menu' }));
+  expect(screen.getByTestId('where').textContent).toBe('/table-5');
+});
+
+it('back goes to the hookah table after the hookah menu', () => {
+  rememberMenu('hookah');
+  renderCart();
+  fireEvent.click(screen.getByRole('button', { name: 'Back to menu' }));
+  expect(screen.getByTestId('where').textContent).toBe('/table-5');
 });
 
 it('back goes to the drinks menu when the customer came from drinks', () => {
@@ -73,7 +96,9 @@ it('back goes to the drinks menu when the customer came from drinks', () => {
 it('after ordering from drinks, "Back to menu now" returns to /drinks/table-5', async () => {
   rememberMenu('drinks');
   renderCart();
-  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Submit Order' })[0]); });
+  // The Submit in the total card, not the footer's copy.
+  const totalCard = screen.getByText('Total:').closest('div.p-6') as HTMLElement;
+  await act(async () => { fireEvent.click(within(totalCard).getByRole('button', { name: 'Submit Order' })); });
   expect(await screen.findByText('Table 5')).toBeTruthy();
   expect(screen.getByText('1 × Negroni')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Back to menu now' }));
@@ -87,6 +112,13 @@ it('Clear cart asks first and only clears on confirm', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Keep items' }));
   expect(screen.getByText('Negroni')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Clear cart' }));
+  expect(screen.getByRole('button', { name: 'Keep items' }).className).toContain('h-11');
+  expect(screen.getByRole('button', { name: 'Yes, clear' }).className).toContain('h-11');
   fireEvent.click(await screen.findByRole('button', { name: 'Yes, clear' }));
   expect(await screen.findByText('Your cart is empty')).toBeTruthy();
+  // Focus lands on the way forward, not on <body> where the trigger was.
+  const start = screen.getByRole('button', { name: 'Start Shopping' });
+  await waitFor(() => expect(document.activeElement).toBe(start));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(document.activeElement).toBe(start);
 });

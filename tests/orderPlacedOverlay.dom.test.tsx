@@ -33,3 +33,8 @@ it('returns after 6 seconds, not 3', () => {
   act(() => { vi.advanceTimersByTime(0); });
   expect(onDone).toHaveBeenCalledTimes(1);
 });
+
+it('keeps the ticking countdown away from screen readers', () => {
+  render(<OrderPlacedOverlay orderId="abcdefgh123" total={64} items={items(1)} onDone={() => {}} />);
+  expect(screen.getByText(/Returning to the menu/).getAttribute('aria-hidden')).toBe('true');
+});
