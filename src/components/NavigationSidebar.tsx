@@ -43,7 +43,7 @@ export const NavigationSidebar = () => {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetTrigger asChild>
           <Button
-            variant="outline" size="icon" className="relative m-4 z-40"
+            variant="outline" size="icon" className="relative m-4 z-40 h-11 w-11"
             aria-label={unseenCount > 0 ? `Menu, ${unseenCount} unseen pokes` : 'Menu'}
           >
             <Menu className="h-4 w-4" />

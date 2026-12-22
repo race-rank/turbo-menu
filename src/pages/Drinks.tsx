@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
@@ -18,6 +18,7 @@ import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { drinkCartItem, drinkComboId } from '@/services/drinkCart';
 import { isValidTableId, TURBO_TABLE_STORAGE_KEY } from '@/services/tableValidation';
 import type { Drink } from '@/services/drinksFeed';
+import { rememberMenu, pluralItems } from '@/services/menuNav';
 
 const sectionId = (categoryId: number) => `drinks-cat-${categoryId}`;
 
@@ -50,17 +51,13 @@ const Drinks = () => {
     if (qrTable && QR_TABLE.test(qrTable)) localStorage.setItem(TURBO_TABLE_STORAGE_KEY, `/${qrTable}`);
   }, [qrTable]);
 
+  // The cart and the order overlay send the customer back here, not to hookah.
+  useEffect(() => { rememberMenu('drinks'); }, []);
+
   const { state, addItem, updateQuantity, getItemCount } = useCart();
   const { christmas } = useSeasonalTheme();
   const { menu, status, retry } = useDrinksMenu();
   const [openDrink, setOpenDrink] = useState<Drink | null>(null);
-
-  // Cart lines already announced. Taps can land before the next render, so
-  // the render's quantity alone would toast twice on a fast double tap.
-  const toasted = useRef(new Set<string>());
-  useEffect(() => {
-    toasted.current = new Set(state.items.map((item) => item.id));
-  }, [state.items]);
 
   const cartItemCount = getItemCount();
   const quantityOf = (drink: Drink) =>
@@ -77,14 +74,9 @@ const Drinks = () => {
       });
       return;
     }
-    const id = drinkComboId(drink.productId);
+    // No toast: it covered the header. The stepper and the footer bump confirm the add.
     addItem(drinkCartItem(drink, tableId as string));
     successHaptic();
-    // One toast per drink, not per tap on +.
-    if (!toasted.current.has(id)) {
-      toasted.current.add(id);
-      toast({ title: "Added to cart", description: `${drink.name} has been added to your cart!` });
-    }
   };
 
   const removeDrink = (drink: Drink) => {
@@ -104,10 +96,12 @@ const Drinks = () => {
         <header className="flex items-center justify-between p-1">
           <NavigationSidebar />
           <h1 className="text-2xl font-bold tracking-wider">TURBO</h1>
-          <Button variant="ghost" size="icon" className="text-turbo-text relative" onClick={() => navigate('/cart')}>
+          <Button variant="ghost" size="icon" className="text-turbo-text relative h-11 w-11"
+            aria-label={cartItemCount > 0 ? `Cart, ${pluralItems(cartItemCount)}` : 'Cart, empty'}
+            onClick={() => navigate('/cart')}>
             <ShoppingCart className="h-6 w-6" />
             {cartItemCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+              <span aria-hidden="true" className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                 {cartItemCount}
               </span>
             )}
@@ -127,7 +121,7 @@ const Drinks = () => {
               <button
                 key={category.id}
                 type="button"
-                className="shrink-0 rounded-full border border-border bg-turbo-card px-4 py-1.5 text-sm font-medium text-turbo-text hover:border-primary hover:text-primary transition-colors"
+                className="shrink-0 rounded-full border border-border bg-turbo-card px-4 min-h-11 inline-flex items-center text-sm font-medium text-turbo-text hover:border-primary hover:text-primary transition-colors"
                 onClick={() => jumpTo(category.id)}
               >
                 {category.name}

@@ -89,19 +89,15 @@ it('Add with a table turns into a stepper that counts up and down', () => {
   expect(within(card('Cola')).getByRole('button', { name: 'Add Cola' })).toBeTruthy();
 });
 
-it('a fast double tap on Add toasts once, and again after the drink left the cart', () => {
+it('a fast double tap on Add adds two and shows no "Added to cart" toast', () => {
   localStorage.setItem('turbo-table', '/table-4');
   renderPage();
   const add = within(card('Cola')).getByRole('button', { name: 'Add Cola' });
   // Both taps land before React re-renders the button into a stepper.
   act(() => { add.click(); add.click(); });
   expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('2');
-  const added = () => vi.mocked(toast).mock.calls.filter(([t]) => t.title === 'Added to cart').length;
-  expect(added()).toBe(1);
-  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
-  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'One less Cola' }));
-  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
-  expect(added()).toBe(2);
+  // The footer bump confirms the add; a toast would cover the header.
+  expect(vi.mocked(toast).mock.calls.some(([t]) => t?.title === 'Added to cart')).toBe(false);
 });
 
 it('Add without a table shows the table toast and adds nothing', () => {
@@ -157,4 +153,32 @@ it('ignores a junk table in the drinks URL', () => {
   localStorage.setItem('turbo-table', '/table-4');
   renderPage('/drinks/nonsense');
   expect(localStorage.getItem('turbo-table')).toBe('/table-4');
+});
+
+it('remembers drinks as the last menu', () => {
+  renderPage('/drinks/table-5');
+  expect(localStorage.getItem('turbo-last-menu')).toBe('drinks');
+});
+
+it('names the cart button with its count', () => {
+  localStorage.setItem('turbo-table', '/table-5');
+  renderPage();
+  expect(screen.getByRole('button', { name: 'Cart, empty' })).toBeTruthy();
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(screen.getByRole('button', { name: 'Cart, 1 item' })).toBeTruthy();
+});
+
+it('uses 44px targets and AA colours for Add and the stepper', () => {
+  localStorage.setItem('turbo-table', '/table-5');
+  renderPage();
+  const add = within(card('Cola')).getByRole('button', { name: 'Add Cola' });
+  expect(add.className).toMatch(/\bh-11\b/);
+  expect(add.className).toMatch(/\bbg-amber-700\b/);
+  fireEvent.click(add);
+  const more = within(card('Cola')).getByRole('button', { name: 'One more Cola' });
+  expect(more.className).toMatch(/\bh-11\b/);
+  expect(more.className).toMatch(/\bw-11\b/);
+  for (const chip of within(screen.getByRole('navigation', { name: 'Drink categories' })).getAllByRole('button')) {
+    expect(chip.className).toMatch(/\bmin-h-11\b/);
+  }
 });
