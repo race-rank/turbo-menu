@@ -7,6 +7,8 @@ import { splitDrinkSize } from '@/services/drinkName';
 import { formatNutrition } from '@/services/nutrition';
 import { DrinkPicture } from './DrinkPicture';
 import { DrinkQuantityControl } from './DrinkQuantityControl';
+import { DrinkTags } from './DrinkTags';
+import { drinkTags } from '@/services/drinkTags';
 
 interface DrinkDetailsSheetProps {
   drink: Drink | null;
@@ -15,13 +17,15 @@ interface DrinkDetailsSheetProps {
   onRemove: () => void;
   /** Swipe down, overlay tap, Escape or Close. */
   onClose: () => void;
+  /** Adds the Popular tag. */
+  popular?: boolean;
 }
 
 /**
  * The drink's details as a bottom sheet, capped at 90vh and scrolling inside.
  * The page owns the open state and its history entry (see Drinks.tsx).
  */
-export const DrinkDetailsSheet: React.FC<DrinkDetailsSheetProps> = ({ drink, quantity, onAdd, onRemove, onClose }) => {
+export const DrinkDetailsSheet: React.FC<DrinkDetailsSheetProps> = ({ drink, quantity, onAdd, onRemove, onClose, popular = false }) => {
   const parts = drink ? splitDrinkSize(drink.name) : null;
   const nutrition = drink ? formatNutrition(drink.nutrition) : [];
   return (
@@ -52,6 +56,7 @@ export const DrinkDetailsSheet: React.FC<DrinkDetailsSheetProps> = ({ drink, qua
             <div>
               <DrawerTitle className="text-xl leading-snug">{parts.title}</DrawerTitle>
               {parts.size && <p className="mt-1 text-sm text-turbo-muted">{parts.size}</p>}
+              <DrinkTags tags={drinkTags(drink, { popular })} className="mt-2" />
             </div>
             <DrawerDescription className="whitespace-pre-line text-base text-turbo-muted">
               {drink.description || drink.categoryName}

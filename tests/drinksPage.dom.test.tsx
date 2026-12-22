@@ -318,6 +318,21 @@ it('a drink whose nutrition is all zero has no nutrition section', () => {
   expect(within(screen.getByRole('dialog')).queryByText(/Nutrition/)).toBeNull();
 });
 
+it('rows show small, non-interactive tags; drinks without any show none', () => {
+  renderPage();
+  const tags = (name: string) => within(card(name)).queryAllByRole('listitem').map((t) => t.textContent);
+  expect(tags('Cola')).toEqual(['Alcohol-free']);
+  expect(tags('Bailey’s Dream')).toEqual([]);
+  expect(within(card('Cola')).getByRole('list', { name: 'Tags' }).querySelector('button, a, [tabindex]')).toBeNull();
+});
+
+it('the details sheet shows the drink tags', () => {
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByText('Cola description'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(within(dialog).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Alcohol-free']);
+});
+
 it('the details sheet has one 44 px Close button', () => {
   renderPage();
   fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
