@@ -390,4 +390,10 @@ it('a called shisha master shows in the build bar without a Cancel; the help car
   expect(within(footer()).getByText('Coming')).toBeTruthy();
   expect(within(footer()).queryByRole('button', { name: /cancel/i })).toBeNull();
   expect(within(screen.getByTestId('shisha-master-card')).getByRole('button', { name: /cancel/i })).toBeTruthy();
+
+it('shows recommended mixes as a list, never a horizontal carousel', async () => {
+  await renderPage();
+  expect(screen.getByRole('list', { name: 'Recommended mixes' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Next slide|Previous slide/ })).toBeNull();
+  expect(document.querySelector('[aria-roledescription="carousel"]')).toBeNull();
 });
