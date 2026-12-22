@@ -156,7 +156,7 @@ The horizontal chip row is removed. The user judged that customers won't discove
   4. Write `menu/popularDrinks = { productIds: [...top 8], updatedAt }`.
 - **Rules:** none needed. `menu/*` is already publicly readable and admin-writable, so there is no rules deploy.
 - **Customer side:** `usePopularDrinks()` reads the document once.
-  - The drinks page shows a horizontal "Popular" row of compact tiles above the first category, but only when at least 5 of the ids are still in the live menu.
+  - When at least 5 of the ids are still in the live menu, the drinks page shows a "Popular" section of normal rows above the first category. It also adds a "Popular" tile as the first category tile and a "Popular" row in the picker sheet. There is no horizontal row, for the same reason the chips were removed.
   - Those drinks get a small "Popular" tag wherever they appear.
   - Ids no longer in the feed are ignored.
 - **Cold start:** the row stays hidden until there is enough data. The page works without it.
