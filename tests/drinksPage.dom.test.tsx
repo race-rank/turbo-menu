@@ -32,7 +32,7 @@ const MENU: DrinksMenu = {
   fetchedAtMs: 1,
   categories: [
     { id: 10, name: 'Cocktails', drinks: [drink(1, 'Bailey’s Dream', 32, 10, 'Cocktails')] },
-    { id: 20, name: 'Răcoritoare', drinks: [drink(2, 'Cola', 12.5, 20, 'Răcoritoare'), drink(3, 'Fanta', 12, 20, 'Răcoritoare')] },
+    { id: 20, name: 'Răcoritoare', drinks: [drink(2, 'Cola', 12.5, 20, 'Răcoritoare'), drink(3, 'Fanta', 12, 20, 'Răcoritoare'), drink(4, 'Aqua Carpatica Plata (750 ml)', 9, 20, 'Răcoritoare')] },
   ],
 };
 
@@ -80,6 +80,31 @@ it('renders a chip and a section per category, with prices', () => {
   expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
   fireEvent.click(within(chips).getByRole('button', { name: 'Răcoritoare' }));
   expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+it('shows each drink as a row with its full name and the size on its own line', () => {
+  renderPage();
+  const row = card('Aqua Carpatica Plata (750 ml)');
+  expect(within(row).getByRole('heading', { level: 3 }).textContent).toBe('Aqua Carpatica Plata');
+  expect(within(row).getByText('750 ml')).toBeTruthy();
+  expect(within(row).getByText('9 Lei')).toBeTruthy();
+});
+
+it('a row in the cart has the amber outline', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  expect(card('Cola').className).not.toMatch(/border-amber-500/);
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(card('Cola').className).toMatch(/border-amber-500/);
+});
+
+it('tapping a row opens its details; Add does not', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(card('Fanta'));
+  expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
 it('Add with a table turns into a stepper that counts up and down', () => {

@@ -3,13 +3,12 @@ import { ShoppingCart } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/hooks/use-toast';
 import { StickyHeader } from '@/components/layout/StickyHeader';
 import { OrderFooter } from '@/components/layout/OrderFooter';
 import { NavigationSidebar } from '@/components/NavigationSidebar';
-import { DrinkCard } from '@/components/drinks/DrinkCard';
+import { DrinkRow } from '@/components/drinks/DrinkRow';
 import { DrinkDetailsDialog } from '@/components/drinks/DrinkDetailsDialog';
 import { Snowfall } from '@/components/christmas/Snowfall';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
@@ -23,17 +22,20 @@ import { rememberMenu, pluralItems } from '@/services/menuNav';
 const sectionId = (categoryId: number) => `drinks-cat-${categoryId}`;
 
 const DrinkSkeletons = () => (
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {Array.from({ length: 6 }).map((_, i) => (
-      <Card key={i} data-testid="drink-skeleton" className="bg-turbo-card border-border overflow-hidden">
-        <Skeleton className="aspect-square w-full rounded-none" />
-        <CardContent className="p-3 space-y-2">
+      <div key={i} data-testid="drink-skeleton" className="flex gap-3 rounded-lg border border-border bg-turbo-card p-3">
+        <div className="flex-1 space-y-2">
           <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/3" />
           <Skeleton className="h-3 w-full" />
           <Skeleton className="h-5 w-1/3" />
-          <Skeleton className="h-8 w-full" />
-        </CardContent>
-      </Card>
+        </div>
+        <div className="w-[104px] space-y-2">
+          <Skeleton className="mx-auto h-[88px] w-[88px]" />
+          <Skeleton className="h-11 w-full" />
+        </div>
+      </div>
     ))}
   </div>
 );
@@ -150,9 +152,9 @@ const Drinks = () => {
             // scroll-mt clears the sticky header + category chips.
             <section key={category.id} id={sectionId(category.id)} className="scroll-mt-[calc(var(--sticky-header-h,105px)+80px)]">
               <h2 className="text-xl font-semibold mb-6">{category.name}</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {category.drinks.map((drink) => (
-                  <DrinkCard
+                  <DrinkRow
                     key={drink.productId}
                     drink={drink}
                     quantity={quantityOf(drink)}
