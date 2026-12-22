@@ -1,0 +1,194 @@
+// @vitest-environment jsdom
+import './support/animationEvents';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+// Node's own (flag-gated) Web Storage globals shadow jsdom's and are
+// undefined here, so give the window plain in-memory stores.
+class MemoryStorage {
+  private store = new Map<string, string>();
+  getItem(key: string) { return this.store.get(key) ?? null; }
+  setItem(key: string, value: string) { this.store.set(key, String(value)); }
+  removeItem(key: string) { this.store.delete(key); }
+  clear() { this.store.clear(); }
+}
+for (const name of ['localStorage', 'sessionStorage'] as const) {
+  Object.defineProperty(window, name, { value: new MemoryStorage(), configurable: true });
+  Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
+}
+Element.prototype.scrollIntoView = vi.fn();
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+const motion = { reduced: false };
+window.matchMedia = ((query: string) => ({
+  matches: query.includes('reduced-motion') ? motion.reduced : false,
+  media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+})) as unknown as typeof window.matchMedia;
+
+const now = new Date(0);
+const MENU = {
+  hookahs: [
+    { id: 'h-v', name: 'Virginia', price: 85, image: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'h-d', name: 'Darkblend', price: 95, image: '', isActive: true, createdAt: now, updatedAt: now },
+  ],
+  tobaccoTypes: [
+    { id: 'doc-virginia', name: 'Virginia', description: 'Virginia', type: 'virginia', image: '', strengthRange: { min: 1, max: 3 }, isActive: true, createdAt: now, updatedAt: now },
+    { id: 'doc-darkblend', name: 'Darkblend', description: 'Darkblend', type: 'darkblend', image: '', strengthRange: { min: 6, max: 9 }, isActive: true, createdAt: now, updatedAt: now },
+  ],
+  flavors: [
+    { id: 'f-mint', name: 'Menta', image: '', compatibleTobaccoTypes: ['virginia', 'darkblend'], isActive: true, createdAt: now, updatedAt: now },
+    { id: 'f-grape', name: 'Struguri', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
+  ],
+  recommendedMixes: [
+    { id: 'm1', name: 'Turbo Mix', price: 90, category: 'Categorie', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'm2', name: 'Berry Blast', price: 95, category: 'Fruity', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
+  ],
+  communityMixes: [],
+  hookahOfTheDay: { hookahId: 'h-d', promoText: 'Dark and minty' },
+};
+
+const auth = { user: { uid: 'u1' } as { uid: string } | null };
+const favorites = { add: vi.fn(async () => undefined) };
+vi.mock('../src/services/menuService', () => ({ getMenuData: vi.fn(async () => MENU) }));
+vi.mock('../src/services/favoritesService', () => ({
+  addFavorite: (...args: unknown[]) => favorites.add(...(args as [])),
+  listFavorites: vi.fn(async () => []),
+  removeFavorite: vi.fn(async () => undefined),
+}));
+vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('../src/contexts/TableContext', () => ({ useTable: () => ({ table: null, setTable: () => {} }) }));
+vi.mock('../src/components/CallWaiterButton', () => ({ CallWaiterButton: () => <button type="button">Call waiter</button> }));
+vi.mock('../src/components/RatePromptDialog', () => ({ RatePromptDialog: () => null }));
+vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
+vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
+vi.mock('../src/hooks/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('embla-carousel-autoplay', () => ({ default: () => ({}) }));
+vi.mock('../src/components/ui/carousel', () => {
+  const Pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
+  return { Carousel: Pass, CarouselContent: Pass, CarouselItem: Pass, CarouselNext: () => null, CarouselPrevious: () => null };
+});
+
+const { default: Index } = await import('../src/pages/Index');
+const { CartProvider, useCart } = await import('../src/contexts/CartContext');
+const { toast } = await import('../src/hooks/use-toast');
+
+const cartSpy: { items: unknown[] } = { items: [] };
+const CartSpy = () => { cartSpy.items = useCart().state.items; return null; };
+const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+
+const renderPage = async (path = '/table-5') => {
+  const utils = render(
+    <CartProvider>
+      <CartSpy />
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/table-5" element={<Index />} />
+          <Route path="/save-favourite" element={<Index />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    </CartProvider>,
+  );
+  // The menu loads in an effect.
+  await act(async () => {});
+  return utils;
+};
+
+const section = (name: RegExp | string) => screen.getByRole('heading', { level: 2, name }).closest('section')!;
+const footer = () => document.querySelector('footer')!;
+const pickHookah = (name: string) => fireEvent.click(within(section(/^Step 1/)).getByRole('button', { name: new RegExp(`^${name}`) }));
+const pickFlavor = (name: string) => fireEvent.click(within(section(/^Step 3/)).getByRole('button', { name: new RegExp(name) }));
+
+beforeEach(() => {
+  motion.reduced = false;
+  auth.user = { uid: 'u1' };
+  localStorage.setItem('turbo-table', '/table-5');
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.mocked(toast).mockClear();
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  vi.mocked(window.scrollTo).mockClear();
+  favorites.add.mockClear();
+  vi.useRealTimers();
+});
+
+it('lists the builder steps in order, Extras last', async () => {
+  await renderPage();
+  const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const builder = headings.slice(headings.findIndex((h) => h?.startsWith('Step 1')));
+  expect(builder.slice(0, 4)).toEqual([
+    'Step 1: Choose your hookah', 'Step 2: Strength', 'Step 3: Flavours (up to 3)', 'Extras (optional)',
+  ]);
+});
+
+it('shows Steps 2, 3 and Extras as placeholders until a hookah is picked', async () => {
+  await renderPage();
+  for (const name of [/^Step 2/, /^Step 3/, /^Extras/]) {
+    expect(within(section(name)).getByText('Pick a hookah first')).toBeTruthy();
+  }
+  expect(screen.queryByRole('slider')).toBeNull();
+});
+
+it('scrolls to Step 2 when a hookah is picked, without animation under reduced motion', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0]).toBe(section(/^Step 2/));
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls[0][0]).toMatchObject({ behavior: 'smooth' });
+  cleanup();
+
+  motion.reduced = true;
+  vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  await renderPage();
+  pickHookah('Virginia');
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls[0][0]).toMatchObject({ behavior: 'auto' });
+});
+
+it("runs the strength slider over the tobacco's range, defaulting to the middle", async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const slider = screen.getByRole('slider');
+  expect(slider.getAttribute('aria-valuemin')).toBe('1');
+  expect(slider.getAttribute('aria-valuemax')).toBe('3');
+  expect(slider.getAttribute('aria-valuenow')).toBe('2');
+  expect(slider.getAttribute('aria-valuetext')).toBe('2, Medium');
+  expect(slider.className).toContain('h-11');
+  const step2 = section(/^Step 2/);
+  expect(within(step2).getByTestId('strength-min').textContent).toBe('Light');
+  expect(within(step2).getByTestId('strength-max').textContent).toBe('Strong');
+
+  fireEvent.keyDown(slider, { key: 'ArrowRight' });
+  expect(slider.getAttribute('aria-valuetext')).toBe('3, Strong');
+  expect(within(step2).getByText('Strong', { selector: '[data-testid="strength-current"]' })).toBeTruthy();
+});
+
+it('names the tobacco in the summary and each part once in the footer, with the running price', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const summary = screen.getByRole('heading', { name: 'Your selection' }).closest('section')!;
+  expect(summary.textContent).not.toContain('undefined');
+  expect(summary.textContent).toContain('Tobacco: Virginia');
+  expect(summary.textContent).toContain('Strength: 2 · Medium');
+  expect(within(summary).getByTestId('build-price').textContent).toBe('85 Lei');
+
+  expect(footer().textContent).toMatch(/Virginia\s*·\s*Medium/);
+  expect(footer().textContent!.match(/Virginia/g)).toHaveLength(1);
+  expect(within(footer()).getByTestId('build-price').textContent).toBe('85 Lei');
+
+  fireEvent.click(within(section(/^Extras/)).getByRole('button', { name: /LED Hookah/ }));
+  expect(within(summary).getByTestId('build-price').textContent).toBe('115 Lei');
+  expect(within(footer()).getByTestId('build-price').textContent).toBe('115 Lei');
+});
+
+it('carries the strength label on the cart line', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
+  expect(cartSpy.items).toHaveLength(1);
+  expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Medium', price: 85 });
+});

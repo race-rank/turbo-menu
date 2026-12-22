@@ -12,6 +12,8 @@ export interface BuildState {
   tobaccoLabel?: string | null;
   flavors: { id: string; name: string; percentage?: number }[];
   flavorMax: number;
+  /** The running price of the build, shown before Add. */
+  price?: number;
   complete: boolean;
   onAdd: () => void;
   onRemoveFlavor?: (id: string) => void;
@@ -111,17 +113,23 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({ build, primaryAction, 
               <div className="text-turbo-muted mt-1">{`Pick up to ${build.flavorMax} flavors`}</div>
             )}
           </div>
-          <Button
-            size="sm"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
-            onClick={(e) => {
-              e.stopPropagation();
-              build.onAdd();
-            }}
-            disabled={!build.complete}
-          >
-            {saveMode ? 'Save to favourites' : 'Add to Cart'}
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {typeof build.price === 'number' && !saveMode && (
+              <span data-testid="build-price" className="text-sm font-bold text-amber-400 whitespace-nowrap">
+                {formatLei(build.price)}
+              </span>
+            )}
+            <Button
+              className="h-11 px-4 bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 whitespace-nowrap"
+              onClick={(e) => {
+                e.stopPropagation();
+                build.onAdd();
+              }}
+              disabled={!build.complete}
+            >
+              {saveMode ? 'Save to favourites' : 'Add to Cart'}
+            </Button>
+          </div>
         </div>
       </StickyFooter>
     );
