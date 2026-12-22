@@ -1,9 +1,10 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import type { Drink } from '@/services/drinksFeed';
 import { formatLei } from '@/services/drinkCart';
 import { splitDrinkSize } from '@/services/drinkName';
+import { formatNutrition } from '@/services/nutrition';
 import { DrinkPicture } from './DrinkPicture';
 import { DrinkQuantityControl } from './DrinkQuantityControl';
 
@@ -22,6 +23,7 @@ interface DrinkDetailsSheetProps {
  */
 export const DrinkDetailsSheet: React.FC<DrinkDetailsSheetProps> = ({ drink, quantity, onAdd, onRemove, onClose }) => {
   const parts = drink ? splitDrinkSize(drink.name) : null;
+  const nutrition = drink ? formatNutrition(drink.nutrition) : [];
   return (
     <Drawer
       open={drink !== null}
@@ -60,20 +62,23 @@ export const DrinkDetailsSheet: React.FC<DrinkDetailsSheetProps> = ({ drink, qua
                 <DrinkQuantityControl name={drink.name} quantity={quantity} onAdd={onAdd} onRemove={onRemove} size="lg" />
               </div>
             </div>
-            {drink.nutrition.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-medium text-turbo-text">Nutrition (per portion)</h4>
+            {nutrition.length > 0 && (
+              <details className="group rounded-md border border-border">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-3 text-sm font-medium text-turbo-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span>Nutrition, from turbolife.ro</span>
+                  <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-turbo-muted group-open:rotate-180 motion-safe:transition-transform" />
+                </summary>
                 <table className="w-full text-sm">
                   <tbody>
-                    {drink.nutrition.map((row) => (
-                      <tr key={row.name} className="border-b border-border last:border-0">
-                        <td className="py-1.5 text-turbo-muted">{row.name}</td>
-                        <td className="py-1.5 text-right text-turbo-text">{row.value}</td>
+                    {nutrition.map((row) => (
+                      <tr key={row.label} className="border-t border-border">
+                        <td className="px-3 py-1.5 text-turbo-muted">{row.label}</td>
+                        <td className="px-3 py-1.5 text-right text-turbo-text">{row.value}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </details>
             )}
           </div>
         )}

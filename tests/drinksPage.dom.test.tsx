@@ -48,7 +48,9 @@ const intersect = (el: Element, isIntersecting: boolean) => act(() => {
 
 const drink = (productId: number, name: string, priceLei: number, categoryId: number, categoryName: string): Drink => ({
   productId, name, description: `${name} description`, priceLei, image: null, categoryId, categoryName,
-  nutrition: productId === 1 ? [{ name: 'Sugar', value: '0 g' }] : [],
+  nutrition: productId === 1
+    ? [{ name: 'Valoare energetică kj', value: '410.5' }, { name: 'Zaharuri', value: '8.1877 g' }, { name: 'Sare', value: '0.09 g' }, { name: 'Grăsimi', value: '0 g' }]
+    : productId === 2 ? [{ name: 'Grăsimi', value: '0 g' }] : [],
 });
 const MENU: DrinksMenu = {
   fetchedAtMs: 1,
@@ -295,12 +297,25 @@ it('Add without a table shows the table toast and adds nothing', () => {
   expect(qty('Cola')).toBeNull();
 });
 
-it('opens the details with the nutrition table', () => {
+it('the details keep nutrition in a collapsed section, in English and rounded', () => {
   renderPage();
   fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
   const dialog = screen.getByRole('dialog');
-  expect(within(dialog).getByText('Nutrition (per portion)')).toBeTruthy();
-  expect(within(dialog).getByText('0 g')).toBeTruthy();
+  const summary = within(dialog).getByText('Nutrition, from turbolife.ro').closest('summary')!;
+  const details = summary.closest('details')!;
+  expect(details.open).toBe(false);
+  expect(summary.className).toMatch(/min-h-11/);
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  const rows = within(details).getAllByRole('row').map((r) => r.textContent);
+  expect(rows).toEqual(['Sugars8 g', 'Salt<1 g']);
+  expect(within(dialog).queryByText(/kcal|kj/i)).toBeNull();
+});
+
+it('a drink whose nutrition is all zero has no nutrition section', () => {
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByText('Cola description'));
+  expect(within(screen.getByRole('dialog')).queryByText(/Nutrition/)).toBeNull();
 });
 
 it('the details sheet has one 44 px Close button', () => {
