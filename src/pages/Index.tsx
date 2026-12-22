@@ -41,6 +41,11 @@ import { CommunityMixes } from '@/components/CommunityMixes';
 import { StrengthStep } from '@/components/hookah/StrengthStep';
 import { ExtrasStep } from '@/components/hookah/ExtrasStep';
 import { StepPlaceholder } from '@/components/hookah/StepPlaceholder';
+import { FlavourCard } from '@/components/hookah/FlavourCard';
+import { FlavourSearchEmpty } from '@/components/hookah/FlavourSearchEmpty';
+import { flavorLabels } from '@/services/flavorNames';
+import { searchFlavors } from '@/services/flavorSearch';
+import { tobaccoGuide } from '@/services/tobaccoGuide';
 import { defaultStrength, strengthLabel, strengthRangeFor } from '@/services/hookahStrength';
 import { buildPrice, tobaccoDisplayName } from '@/services/hookahBuild';
 import { formatLei } from '@/services/drinkCart';
@@ -128,6 +133,7 @@ const Index = () => {
   const step1Ref = useRef<HTMLDivElement>(null);
   const step2Ref = useRef<HTMLElement>(null);
   const step3Ref = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const [mixDialogId, setMixDialogId] = useState<string | null>(null);
   // Same object shape resolveReorder takes; memoised so the hook's callback
@@ -285,9 +291,8 @@ const Index = () => {
     successHaptic();
   };
 
-  const filteredFlavors = currentFlavors.filter(flavor =>
-    flavor.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Romanian or English name, or a synonym ("mint" finds "menta").
+  const filteredFlavors = searchFlavors(currentFlavors, searchTerm);
 
   const handleFlavorSelect = (variantId: string) => {
     if (selectedFlavors.includes(variantId)) {
@@ -550,8 +555,9 @@ const Index = () => {
   // Shown in the summary and the footer before Add, and charged on Add.
   const runningPrice = buildPrice(selectedHookahData?.price, selectedAddons);
 
-  // Plain name in client UI — tobacco variant shows only as the badge on the flavor card
-  const formatFlavorLabel = (flavor: ReturnType<typeof getExpandedFlavors>[number]) => flavor.name;
+  // The card's English name on the page (tobacco variant shows only as the
+  // badge on the flavor card). Orders keep the Romanian name for the staff.
+  const formatFlavorLabel = (flavor: ReturnType<typeof getExpandedFlavors>[number]) => flavorLabels(flavor).primary;
 
   const resolveFinalTobaccoType = (): 'virginia' | 'darkblend' | 'cigarleaf' | 'mix' | null => {
     return selectedTobaccoType;
@@ -867,7 +873,11 @@ const Index = () => {
                         </div>
 
                         <div className="p-4 space-y-2">
-                          {mix.promoText && (
+                          {/* What's in it, when the admin wrote it (Turbo Mix keeps its
+                              secret); otherwise the promo line as before. */}
+                          {mix.contents?.trim() ? (
+                            <p className="text-sm text-turbo-text mb-2">{`What's in it: ${mix.contents.trim()}`}</p>
+                          ) : mix.promoText && (
                             <div className="bg-primary-100 text-secondary-800 p-2 rounded-md text-xs mb-2">
                               {mix.promoText}
                             </div>
@@ -915,18 +925,23 @@ const Index = () => {
               {hookahs.map((hookah) => {
                 const isToday = hookahOfTheDay?.hookah.id === hookah.id;
                 const isSelected = selectedHookah === hookah.id;
+                const kind = getHookahTobaccoType(hookah.name);
+                // What the tobacco is, for first-timers: admin text, else the draft.
+                const guide = kind ? tobaccoGuide(kind, tobaccoTypes) : null;
+                const descId = `hookah-desc-${hookah.id}`;
                 return (
                 <button
                   key={hookah.id}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`${hookah.name}, ${hookah.price} Lei${isToday ? ', hookah of the day' : ''}`}
-                  className={`rounded-lg bg-turbo-card border ${getHookahTypeBorder(getHookahTobaccoType(hookah.name))} transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  aria-label={`${hookah.name}, ${hookah.price} Lei${guide ? `, ${guide.badge}` : ''}${isToday ? ', hookah of the day' : ''}`}
+                  aria-describedby={guide ? descId : undefined}
+                  className={`rounded-lg bg-turbo-card border ${getHookahTypeBorder(kind)} transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     isSelected ? 'border-4' : 'border-2'
                   } ${isToday ? 'ring-2 ring-amber-400' : ''}`}
                   onClick={() => pickHookah(hookah)}
                 >
-                  <span className="block p-4 text-center">
+                  <span className="block p-3 text-center">
                     {isToday && (
                       <span className="mb-1 flex items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
                         <Star className="h-3 w-3 fill-current" />
@@ -943,6 +958,17 @@ const Index = () => {
                     />
                     <span className="block text-sm font-medium text-turbo-text mb-1">{hookah.name}</span>
                     <span className="block text-lg font-bold text-amber-400 whitespace-nowrap">{`${hookah.price} Lei`}</span>
+                    {guide && (
+                      <>
+                        <span
+                          data-testid="strength-badge"
+                          className="mt-1 inline-block rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-turbo-text"
+                        >
+                          {guide.badge}
+                        </span>
+                        <span id={descId} className="mt-1 block text-xs leading-snug text-turbo-muted">{guide.description}</span>
+                      </>
+                    )}
                     {(hookah.hasLED || hookah.hasColoredWater || hookah.hasAlcohol || hookah.hasFruits) && (
                       <span className="mt-2 flex flex-wrap gap-1 justify-center">
                         {hookah.hasLED && (
@@ -977,7 +1003,8 @@ const Index = () => {
                 <div className="relative mb-6">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-turbo-muted h-4 w-4" />
                   <Input
-                    placeholder="Search for flavors here..."
+                    ref={searchRef}
+                    placeholder="Search flavours, e.g. mint or menta"
                     aria-label="Search flavours"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -1021,51 +1048,25 @@ const Index = () => {
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {filteredFlavors.map((flavor) => {
-                    const displayName = formatFlavorLabel(flavor);
-                    const showVariantBadge = selectedTobaccoType === 'mix' && !!flavor.variantType;
-                    const position = selectedFlavors.indexOf(flavor.variantId);
-                    const isSelected = position >= 0;
-
-                    return (
-                      <button
+                {filteredFlavors.length === 0 && searchTerm.trim() ? (
+                  <FlavourSearchEmpty
+                    query={searchTerm}
+                    canAsk={!saveMode}
+                    onClear={() => { setSearchTerm(''); searchRef.current?.focus(); }}
+                  />
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    {filteredFlavors.map((flavor) => (
+                      <FlavourCard
                         key={flavor.variantId}
-                        type="button"
-                        aria-pressed={isSelected}
-                        className={`rounded-lg border border-border bg-turbo-card p-4 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                          isSelected ? 'ring-2 ring-primary' : ''
-                        }`}
-                        onClick={() => handleFlavorSelect(flavor.variantId)}
-                      >
-                        <span className="relative block aspect-square w-full h-full min-h-[96px] min-w-[96px] p-1 overflow-hidden rounded shadow mx-auto">
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-center bg-cover rounded"
-                            style={{ backgroundImage: `url(${flavor.image})`, filter: 'brightness(0.6)' }}
-                          />
-                          <span className="relative z-10 flex flex-col items-center justify-end h-full w-full p-1">
-                            <span className="w-full bg-black/60 rounded px-2 py-1 flex flex-col items-center">
-                              <span className="block text-xs font-semibold text-white mb-1 truncate w-full">{displayName}</span>
-                              {showVariantBadge && flavor.variantType && (
-                                <span className={`mb-1 text-[9px] px-1.5 py-0.5 text-white rounded font-semibold ${
-                                  flavor.variantType === 'virginia' ? 'bg-amber-500/80' : 'bg-purple-500/80'
-                                }`}>
-                                  {flavor.variantType.toUpperCase()}
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                          {isSelected && (
-                            <span className="absolute top-2 right-2 z-20 w-6 h-6 bg-primary rounded-full flex items-center justify-center shadow-lg">
-                              <span className="text-primary-foreground text-sm font-bold">{position + 1}</span>
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                        flavor={flavor}
+                        position={selectedFlavors.indexOf(flavor.variantId)}
+                        variantBadge={selectedTobaccoType === 'mix' ? flavor.variantType : undefined}
+                        onToggle={() => handleFlavorSelect(flavor.variantId)}
+                      />
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
               <StepPlaceholder />

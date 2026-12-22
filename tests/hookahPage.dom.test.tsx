@@ -40,10 +40,12 @@ const MENU = {
   flavors: [
     { id: 'f-mint', name: 'Menta', image: '', compatibleTobaccoTypes: ['virginia', 'darkblend'], isActive: true, createdAt: now, updatedAt: now },
     { id: 'f-grape', name: 'Struguri', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
+    { id: 'f-cereal', name: 'Cereale cu lapte', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
+    { id: 'f-soc', name: 'Soc', nameEn: 'Elder blossom', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
   ],
   recommendedMixes: [
-    { id: 'm1', name: 'Turbo Mix', price: 90, category: 'Categorie', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
-    { id: 'm2', name: 'Berry Blast', price: 95, category: 'Fruity', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'm1', name: 'Turbo Mix', price: 90, category: 'Categorie', mainImage: '', flavorImages: [], bgColor: '', promoText: 'Guess the three flavours', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'm2', name: 'Berry Blast', price: 95, category: 'Fruity', mainImage: '', flavorImages: [], bgColor: '', promoText: 'Best seller', contents: 'Blueberry, raspberry and mint', isActive: true, createdAt: now, updatedAt: now },
   ],
   communityMixes: [],
   hookahOfTheDay: { hookahId: 'h-d', promoText: 'Dark and minty' },
@@ -374,7 +376,7 @@ it('on phones the build bar is two rows: the summary, then the call button, pric
   expect(within(summary).queryAllByRole('button')).toHaveLength(0);
   expect(summary.textContent).toContain('Virginia');
   // Chips wrap and stay inside the row instead of overflowing onto the price.
-  const chip = within(summary).getByText(/Menta/).closest('span[class*="rounded-full"]')!;
+  const chip = within(summary).getByText(/Mint/).closest('span[class*="rounded-full"]')!;
   expect(chip.className).toContain('max-w-full');
   const row2 = within(actions).getAllByRole('button');
   expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
@@ -397,4 +399,96 @@ it('shows recommended mixes as a list, never a horizontal carousel', async () =>
   expect(screen.getByRole('list', { name: 'Recommended mixes' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Next slide|Previous slide/ })).toBeNull();
   expect(document.querySelector('[aria-roledescription="carousel"]')).toBeNull();
+});
+
+const flavourCard = (name: RegExp) => within(section(/^Step 3/)).getByRole('button', { name });
+const search = () => within(section(/^Step 3/)).getByRole('textbox', { name: 'Search flavours' });
+
+it('flavour cards show the English name on up to 2 lines, the Romanian name below it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const card = flavourCard(/Cereal with milk/);
+  const english = within(card).getByText('Cereal with milk');
+  expect(english.className).toContain('line-clamp-2');
+  expect(english.className).not.toContain('truncate');
+  const romanian = within(card).getByText('Cereale cu lapte');
+  expect(romanian.className).toContain('text-turbo-muted');
+  expect(english.compareDocumentPosition(romanian) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // The English name typed in admin wins over the draft.
+  expect(within(flavourCard(/Elder blossom/)).getByText('Soc')).toBeTruthy();
+  // The selection line uses the same English name.
+  fireEvent.click(card);
+  expect(section(/^Step 3/).textContent).toContain('Selected flavours: 1/3Cereal with milk');
+});
+
+it('the cart line keeps the Romanian flavour name for the shisha master', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
+  expect(cartSpy.items[0]).toMatchObject({ flavors: ['Menta'] });
+});
+
+it('search finds flavours in either language and through synonyms', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'mint' } });
+  expect(flavourCard(/Menta/)).toBeTruthy();
+  expect(within(section(/^Step 3/)).queryByRole('button', { name: /Struguri/ })).toBeNull();
+  fireEvent.change(search(), { target: { value: 'GRAPE' } });
+  expect(flavourCard(/Struguri/)).toBeTruthy();
+  fireEvent.change(search(), { target: { value: 'cereale' } });
+  expect(flavourCard(/Cereal with milk/)).toBeTruthy();
+});
+
+it('says when no flavour matches, with Clear and Ask the shisha master', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'durian' } });
+  const empty = within(section(/^Step 3/)).getByTestId('flavour-search-empty');
+  // Only the message is a live region; the provider announces the call itself.
+  expect(within(empty).getByRole('status').textContent).toBe('No flavour found for "durian"');
+  fireEvent.click(within(empty).getByRole('button', { name: 'Ask the shisha master' }));
+  await act(async () => {});
+  expect(waiter.call).toHaveBeenCalledWith('table-5', 'u1');
+  expect(within(section(/^Step 3/)).getByTestId('flavour-search-empty').textContent).toContain('The shisha master is coming');
+
+  fireEvent.click(within(section(/^Step 3/)).getByRole('button', { name: 'Clear search' }));
+  expect((search() as HTMLInputElement).value).toBe('');
+  expect(within(section(/^Step 3/)).queryByText(/No flavour found/)).toBeNull();
+  expect(flavourCard(/Struguri/)).toBeTruthy();
+  expect(document.activeElement).toBe(search());
+});
+
+it('save mode: the empty search state offers Clear only', async () => {
+  await renderPage('/save-favourite');
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'durian' } });
+  const empty = within(section(/^Step 3/)).getByTestId('flavour-search-empty');
+  expect(within(empty).queryByRole('button', { name: 'Ask the shisha master' })).toBeNull();
+  expect(within(section(/^Step 3/)).getByRole('button', { name: 'Clear search' })).toBeTruthy();
+});
+
+it('Step 1 tiles explain the tobacco with a one-line description and a strength badge', async () => {
+  await renderPage();
+  const step1 = section(/^Step 1/);
+  const virginia = within(step1).getByRole('button', { name: /^Virginia/ });
+  // The admin description only repeats the name, so the draft shows.
+  expect(virginia.textContent).toContain('Light and sweet, the easiest start for first-timers.');
+  expect(within(virginia).getByTestId('strength-badge').textContent).toBe('Light');
+  expect(virginia.getAttribute('aria-label')).toBe('Virginia, 85 Lei, Light');
+  const describedBy = virginia.getAttribute('aria-describedby')!;
+  expect(document.getElementById(describedBy)!.textContent).toBe('Light and sweet, the easiest start for first-timers.');
+  const dark = within(step1).getByRole('button', { name: /^Darkblend/ });
+  expect(within(dark).getByTestId('strength-badge').textContent).toBe('Strong');
+});
+
+it('mix cards show what is in them when set, else the promo text', async () => {
+  await renderPage();
+  const list = screen.getByRole('list', { name: 'Recommended mixes' });
+  const [turbo, berry] = within(list).getAllByRole('listitem');
+  expect(berry.textContent).toContain("What's in it: Blueberry, raspberry and mint");
+  expect(berry.textContent).not.toContain('Best seller');
+  expect(turbo.textContent).toContain('Guess the three flavours');
+  expect(turbo.textContent).not.toContain("What's in it");
 });
