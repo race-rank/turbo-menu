@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import './support/animationEvents';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import React, { useEffect } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import React, { useEffect, useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { CartProvider, useCart } from '../src/contexts/CartContext';
 import { OrderFooter, type BuildState } from '../src/components/layout/OrderFooter';
@@ -63,28 +63,88 @@ describe('OrderFooter in save mode', () => {
   });
 });
 
-describe('cart bar', () => {
-  it('says "1 item" and bumps when the count goes up', async () => {
-    const { act } = await import('@testing-library/react');
-    let add: (() => void) | null = null;
-    function Adder() {
-      const { addItem } = useCart();
-      add = () => addItem({ id: 'y', type: 'mix', name: 'Mix', price: 10, image: '', comboId: 'mix:y', table: '/table-1' });
-      return null;
-    }
-    render(
+describe('cart bar bump', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** Exposes the cart's add/remove and lets a test mount the footer later. */
+  let add: () => void = () => {};
+  let setQty: (n: number) => void = () => {};
+  let showFooter: (show: boolean) => void = () => {};
+  function Harness({ footer, initiallyShown = true }: { footer: React.ReactNode; initiallyShown?: boolean }) {
+    const { addItem, updateQuantity } = useCart();
+    const [shown, setShown] = useState(initiallyShown);
+    add = () => addItem({ id: 'y', type: 'mix', name: 'Mix', price: 10, image: '', comboId: 'mix:y', table: '/table-1' });
+    setQty = (n) => updateQuantity('y', n);
+    showFooter = setShown;
+    return <>{shown && footer}</>;
+  }
+  const renderBar = (footer: React.ReactNode = <OrderFooter />, initiallyShown = true) => render(
+    <MemoryRouter>
+      <CartProvider>
+        <Harness footer={footer} initiallyShown={initiallyShown} />
+      </CartProvider>
+    </MemoryRouter>,
+  );
+  const bumping = () => screen.getByTestId('cart-bar').getAttribute('data-bump');
+
+  it('says "1 item", bumps when the count goes up, and clears after the pulse', () => {
+    vi.useFakeTimers();
+    renderBar();
+    act(() => add());
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(bumping()).toBe('true');
+    // No animationend needed: reduced-motion users never get one.
+    act(() => { vi.advanceTimersByTime(350); });
+    expect(bumping()).toBe('false');
+  });
+
+  it('does not bump on mount when the cart already has items', () => {
+    renderBar(<OrderFooter />, false);
+    act(() => add());
+    act(() => showFooter(true));
+    expect(bumping()).toBe('false');
+  });
+
+  it('does not bump when the count goes down', () => {
+    vi.useFakeTimers();
+    renderBar();
+    act(() => add());
+    act(() => add());
+    act(() => { vi.advanceTimersByTime(350); });
+    expect(screen.getByText('2 items')).toBeTruthy();
+    act(() => setQty(1));
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(bumping()).toBe('false');
+  });
+
+  it('restarts the pulse on a fast second add', () => {
+    vi.useFakeTimers();
+    renderBar();
+    act(() => add());
+    const first = screen.getByTestId('cart-bump');
+    act(() => { vi.advanceTimersByTime(200); });
+    act(() => add());
+    // A new element, so the CSS animation starts again from 0.
+    expect(screen.getByTestId('cart-bump')).not.toBe(first);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(bumping()).toBe('true');
+    act(() => { vi.advanceTimersByTime(150); });
+    expect(bumping()).toBe('false');
+  });
+
+  it('does not start a bump while the build footer hides the cart bar', () => {
+    const ui = (footer: React.ReactNode) => (
       <MemoryRouter>
         <CartProvider>
-          <Adder />
-          <OrderFooter />
+          <Harness footer={footer} />
         </CartProvider>
-      </MemoryRouter>,
+      </MemoryRouter>
     );
-    act(() => add!());
-    expect(screen.getByText('1 item')).toBeTruthy();
-    const bar = screen.getByTestId('cart-bar');
-    expect(bar.getAttribute('data-bump')).toBe('true');
-    act(() => { bar.dispatchEvent(new Event('animationend', { bubbles: true })); });
-    expect(bar.getAttribute('data-bump')).toBe('false');
+    const { rerender } = render(ui(<OrderFooter build={build} />));
+    act(() => add());
+    expect(screen.queryByTestId('cart-bar')).toBeNull();
+    // The bar comes back later: no stale pulse from the add it never showed.
+    rerender(ui(<OrderFooter />));
+    expect(bumping()).toBe('false');
   });
 });
