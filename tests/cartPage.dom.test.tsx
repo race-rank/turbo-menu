@@ -122,3 +122,10 @@ it('Clear cart asks first and only clears on confirm', async () => {
   await new Promise((r) => setTimeout(r, 20));
   expect(document.activeElement).toBe(start);
 });
+
+it('shows each line total once there is more than one', () => {
+  renderCart();
+  expect(screen.queryByText(/×/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'One more Negroni' }));
+  expect(screen.getByText('2 × 35 Lei = 70 Lei')).toBeTruthy();
+});
