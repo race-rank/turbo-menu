@@ -17,7 +17,7 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 const build: BuildState = {
-  hookahName: 'Darkblend', tobaccoLabel: 'Darkblend · Medium',
+  hookahName: 'Darkblend', tobaccoLabel: 'Darkblend · Standard',
   flavors: [{ id: 'mint', name: 'Mint' }], flavorMax: 3, complete: true, onAdd: () => {},
 };
 

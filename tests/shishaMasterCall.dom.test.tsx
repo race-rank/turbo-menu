@@ -113,7 +113,9 @@ it('calling: every placement shows a spinner and is disabled, then all switch to
   expect(place('card').getByText(COMING)).toBeTruthy();
   expect(place('card').getByText('Called just now')).toBeTruthy();
   expect(place('tracker').getByText(COMING)).toBeTruthy();
-  expect(place('bar').getByText('Coming')).toBeTruthy();
+  // The pill says who is coming; its Cancel is a word, not a bare ✕.
+  expect(place('bar').getByText('Shisha master coming')).toBeTruthy();
+  expect(place('bar').getByRole('button', { name: /cancel/i }).textContent).toBe('Cancel');
   // One polite announcement, not one per placement.
   const status = screen.getAllByRole('status');
   expect(status).toHaveLength(1);
@@ -202,7 +204,20 @@ it("someone else's call shows as called, without a Cancel the rules would refuse
   renderMenu();
   act(() => emit({ uid: 'bob', createdAt: minutesAgo(3) }));
   expect(place('card').getByText(COMING)).toBeTruthy();
+  expect(place('card').getByText('Called from another phone at this table')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /cancel/i })).toBeNull();
+});
+
+it('where the bar is tight the pill falls back to "Coming", without a Cancel', () => {
+  render(
+    <ShishaMasterCallProvider>
+      <Menu />
+      <div data-testid="tight"><ShishaMasterCall variant="compact" tight /></div>
+    </ShishaMasterCallProvider>,
+  );
+  act(() => emit({ uid: 'alice', createdAt: minutesAgo(0) }));
+  expect(within(screen.getByTestId('tight')).getByText('Coming')).toBeTruthy();
+  expect(within(screen.getByTestId('tight')).queryByRole('button', { name: /cancel/i })).toBeNull();
 });
 
 it('with no table remembered, a tap explains how to call', async () => {

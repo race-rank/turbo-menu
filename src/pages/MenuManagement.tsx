@@ -52,6 +52,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FileUpload } from '@/components/ui/file-upload';
+import { FLAVOR_NAMES_EN, flavorKey, flavorNameEn } from '@/services/flavorNames';
+import { TOBACCO_GUIDE } from '@/services/tobaccoGuide';
 
 const MenuManagement = () => {
   const [hookahs, setHookahs] = useState<DatabaseHookah[]>([]);
@@ -99,6 +101,7 @@ const MenuManagement = () => {
 
   const [flavorForm, setFlavorForm] = useState({
     name: '',
+    nameEn: '',
     image: '',
     compatibleTobaccoTypes: ['virginia'] as ('virginia' | 'darkblend' | 'cigarleaf')[],
     isActive: true
@@ -112,6 +115,7 @@ const MenuManagement = () => {
     flavorImages: [''],
     bgColor: 'bg-teal-500',
     promoText: '',
+    contents: '',
     isActive: true
   });
 
@@ -264,6 +268,7 @@ const MenuManagement = () => {
     setEditingFlavor(flavor);
     setFlavorForm({
       name: flavor.name,
+      nameEn: flavor.nameEn ?? '',
       image: flavor.image,
       compatibleTobaccoTypes: flavor.compatibleTobaccoTypes,
       isActive: flavor.isActive
@@ -281,6 +286,7 @@ const MenuManagement = () => {
       flavorImages: mix.flavorImages,
       bgColor: mix.bgColor,
       promoText: mix.promoText || '',
+      contents: mix.contents ?? '',
       isActive: mix.isActive
     });
     setIsMixModalOpen(true);
@@ -364,14 +370,16 @@ const MenuManagement = () => {
 
   const handleCreateFlavor = async () => {
     try {
+      // Blank means "use the built-in translation" (services/flavorNames).
+      const flavorData = { ...flavorForm, nameEn: flavorForm.nameEn.trim() };
       if (editingFlavor) {
-        await updateFlavor(editingFlavor.id, flavorForm);
+        await updateFlavor(editingFlavor.id, flavorData);
         toast({
           title: "Success",
           description: "Flavor updated successfully!"
         });
       } else {
-        await createFlavor(flavorForm);
+        await createFlavor(flavorData);
         toast({
           title: "Success",
           description: "Flavor created successfully!"
@@ -381,6 +389,7 @@ const MenuManagement = () => {
       setEditingFlavor(null);
       setFlavorForm({
         name: '',
+        nameEn: '',
         image: '',
         compatibleTobaccoTypes: ['virginia'],
         isActive: true
@@ -399,6 +408,7 @@ const MenuManagement = () => {
     try {
       const formData = {
         ...mixForm,
+        contents: mixForm.contents.trim(),
         price: Number(mixForm.price) || 0
       };
 
@@ -425,6 +435,7 @@ const MenuManagement = () => {
         flavorImages: [''],
         bgColor: 'bg-teal-500',
         promoText: '',
+        contents: '',
         isActive: true
       });
       publishAndReload();
@@ -812,6 +823,9 @@ const MenuManagement = () => {
                   <CardContent className="p-4 text-center">
                     <img src={flavor.image} alt={flavor.name} className="w-full h-16 object-cover rounded mb-2" />
                     <h3 className="text-xs font-medium">{flavor.name}</h3>
+                    {flavorNameEn(flavor) && (
+                      <p className="text-xs text-turbo-muted">{flavorNameEn(flavor)}</p>
+                    )}
                     <p className="text-xs text-turbo-muted">
                       {flavor.compatibleTobaccoTypes.join(', ')}
                     </p>
@@ -820,6 +834,7 @@ const MenuManagement = () => {
                         size="sm" 
                         variant="outline"
                         className="flex-1 text-xs"
+                        aria-label={`Edit ${flavor.name}`}
                         onClick={() => handleEditFlavor(flavor)}
                       >
                         <Edit className="h-3 w-3" />
@@ -828,6 +843,7 @@ const MenuManagement = () => {
                         size="sm" 
                         variant="destructive"
                         className="flex-1 text-xs"
+                        aria-label={`Delete ${flavor.name}`}
                         onClick={() => handleDeleteFlavor(flavor.id)}
                       >
                         <Trash2 className="h-3 w-3" />
@@ -1006,9 +1022,13 @@ const MenuManagement = () => {
               <Label htmlFor="tobacco-description">Description</Label>
               <Textarea
                 id="tobacco-description"
+                aria-describedby="tobacco-description-hint"
                 value={tobaccoForm.description}
                 onChange={(e) => setTobaccoForm({...tobaccoForm, description: e.target.value})}
               />
+              <p id="tobacco-description-hint" className="mt-1 text-xs text-turbo-muted">
+                {`Shown on the hookah tiles. Left empty, or just the name, the menu shows: "${TOBACCO_GUIDE[tobaccoForm.type].description}"`}
+              </p>
             </div>
             <div>
               <Label htmlFor="tobacco-type">Type</Label>
@@ -1115,6 +1135,19 @@ const MenuManagement = () => {
                 value={flavorForm.name}
                 onChange={(e) => setFlavorForm({...flavorForm, name: e.target.value})}
               />
+            </div>
+            <div>
+              <Label htmlFor="flavor-name-en">English name (optional)</Label>
+              <Input
+                id="flavor-name-en"
+                aria-describedby="flavor-name-en-hint"
+                value={flavorForm.nameEn}
+                placeholder={FLAVOR_NAMES_EN[flavorKey(flavorForm.name)] ?? 'e.g. Green apple'}
+                onChange={(e) => setFlavorForm({...flavorForm, nameEn: e.target.value})}
+              />
+              <p id="flavor-name-en-hint" className="mt-1 text-xs text-turbo-muted">
+                Shown on the menu above the Romanian name. Leave empty to use the built-in translation shown in the box.
+              </p>
             </div>
             <FileUpload
               label="Flavor Image"
@@ -1325,6 +1358,19 @@ const MenuManagement = () => {
                 onChange={(e) => setMixForm({...mixForm, promoText: e.target.value})}
                 placeholder="Special offer or promotional message..."
               />
+            </div>
+            <div>
+              <Label htmlFor="mix-contents">What's in it (optional)</Label>
+              <Input
+                id="mix-contents"
+                aria-describedby="mix-contents-hint"
+                value={mixForm.contents}
+                placeholder="e.g. Blueberry, raspberry and mint"
+                onChange={(e) => setMixForm({...mixForm, contents: e.target.value})}
+              />
+              <p id="mix-contents-hint" className="mt-1 text-xs text-turbo-muted">
+                Shown on the mix card instead of the promotional text. Leave empty to keep the mix a surprise (Turbo Mix).
+              </p>
             </div>
             <div className="flex items-center space-x-2">
               <Switch

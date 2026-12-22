@@ -32,18 +32,22 @@ const MENU = {
   hookahs: [
     { id: 'h-v', name: 'Virginia', price: 85, image: '', isActive: true, createdAt: now, updatedAt: now },
     { id: 'h-d', name: 'Darkblend', price: 95, image: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'h-m', name: 'Mix', price: 90, image: '', isActive: true, createdAt: now, updatedAt: now },
   ],
   tobaccoTypes: [
     { id: 'doc-virginia', name: 'Virginia', description: 'Virginia', type: 'virginia', image: '', strengthRange: { min: 1, max: 3 }, isActive: true, createdAt: now, updatedAt: now },
     { id: 'doc-darkblend', name: 'Darkblend', description: 'Darkblend', type: 'darkblend', image: '', strengthRange: { min: 6, max: 9 }, isActive: true, createdAt: now, updatedAt: now },
+    { id: 'doc-mix', name: 'Mix', description: 'Mix', type: 'mix', image: '', strengthRange: { min: 3, max: 7 }, isActive: true, createdAt: now, updatedAt: now },
   ],
   flavors: [
     { id: 'f-mint', name: 'Menta', image: '', compatibleTobaccoTypes: ['virginia', 'darkblend'], isActive: true, createdAt: now, updatedAt: now },
     { id: 'f-grape', name: 'Struguri', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
+    { id: 'f-cereal', name: 'Cereale cu lapte', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
+    { id: 'f-soc', name: 'Soc', nameEn: 'Elder blossom', image: '', compatibleTobaccoTypes: ['virginia'], isActive: true, createdAt: now, updatedAt: now },
   ],
   recommendedMixes: [
-    { id: 'm1', name: 'Turbo Mix', price: 90, category: 'Categorie', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
-    { id: 'm2', name: 'Berry Blast', price: 95, category: 'Fruity', mainImage: '', flavorImages: [], bgColor: '', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'm1', name: 'Turbo Mix', price: 90, category: 'Categorie', mainImage: '', flavorImages: [], bgColor: '', promoText: 'Guess the three flavours', isActive: true, createdAt: now, updatedAt: now },
+    { id: 'm2', name: 'Berry Blast', price: 95, category: 'Fruity', mainImage: '', flavorImages: [], bgColor: '', promoText: 'Best seller', contents: 'Blueberry, raspberry and mint', isActive: true, createdAt: now, updatedAt: now },
   ],
   communityMixes: [],
   hookahOfTheDay: { hookahId: 'h-d', promoText: 'Dark and minty' },
@@ -166,15 +170,18 @@ it("runs the strength slider over the tobacco's range, defaulting to the middle"
   expect(slider.getAttribute('aria-valuemin')).toBe('1');
   expect(slider.getAttribute('aria-valuemax')).toBe('3');
   expect(slider.getAttribute('aria-valuenow')).toBe('2');
-  expect(slider.getAttribute('aria-valuetext')).toBe('2, Medium');
+  expect(slider.getAttribute('aria-valuetext')).toBe('2, Standard');
   expect(slider.className).toContain('h-11');
   const step2 = section(/^Step 2/);
-  expect(within(step2).getByTestId('strength-min').textContent).toBe('Light');
-  expect(within(step2).getByTestId('strength-max').textContent).toBe('Strong');
+  expect(within(step2).getByTestId('strength-min').textContent).toBe('Milder');
+  expect(within(step2).getByTestId('strength-max').textContent).toBe('Stronger');
+
+  expect(step2.textContent).toContain('How strong should your Virginia be? Standard is how we usually serve it.');
+  expect(within(step2).getByTestId('strength-current').textContent).toBe('Standard');
 
   fireEvent.keyDown(slider, { key: 'ArrowRight' });
-  expect(slider.getAttribute('aria-valuetext')).toBe('3, Strong');
-  expect(within(step2).getByText('Strong', { selector: '[data-testid="strength-current"]' })).toBeTruthy();
+  expect(slider.getAttribute('aria-valuetext')).toBe('3, Stronger');
+  expect(within(step2).getByText('Stronger', { selector: '[data-testid="strength-current"]' })).toBeTruthy();
 });
 
 it('names the tobacco in the summary and each part once in the footer, with the running price', async () => {
@@ -183,10 +190,10 @@ it('names the tobacco in the summary and each part once in the footer, with the 
   const summary = screen.getByRole('heading', { name: 'Your selection' }).closest('section')!;
   expect(summary.textContent).not.toContain('undefined');
   expect(summary.textContent).toContain('Tobacco: Virginia');
-  expect(summary.textContent).toContain('Strength: 2 · Medium');
+  expect(summary.textContent).toContain('Strength: 2 · Standard');
   expect(within(summary).getByTestId('build-price').textContent).toBe('85 Lei');
 
-  expect(footer().textContent).toMatch(/Virginia\s*·\s*Medium/);
+  expect(footer().textContent).toMatch(/Virginia\s*·\s*Standard/);
   expect(footer().textContent!.match(/Virginia/g)).toHaveLength(1);
   expect(within(footer()).getByTestId('build-price').textContent).toBe('85 Lei');
 
@@ -201,7 +208,7 @@ it('carries the strength label on the cart line', async () => {
   pickFlavor('Menta');
   fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
   expect(cartSpy.items).toHaveLength(1);
-  expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Medium', price: 85 });
+  expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Standard', price: 85 });
 });
 
 const buildAndAdd = () => {
@@ -374,7 +381,7 @@ it('on phones the build bar is two rows: the summary, then the call button, pric
   expect(within(summary).queryAllByRole('button')).toHaveLength(0);
   expect(summary.textContent).toContain('Virginia');
   // Chips wrap and stay inside the row instead of overflowing onto the price.
-  const chip = within(summary).getByText(/Menta/).closest('span[class*="rounded-full"]')!;
+  const chip = within(summary).getByText(/Mint/).closest('span[class*="rounded-full"]')!;
   expect(chip.className).toContain('max-w-full');
   const row2 = within(actions).getAllByRole('button');
   expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
@@ -397,4 +404,177 @@ it('shows recommended mixes as a list, never a horizontal carousel', async () =>
   expect(screen.getByRole('list', { name: 'Recommended mixes' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Next slide|Previous slide/ })).toBeNull();
   expect(document.querySelector('[aria-roledescription="carousel"]')).toBeNull();
+});
+
+const flavourCard = (name: RegExp) => within(section(/^Step 3/)).getByRole('button', { name });
+const search = () => within(section(/^Step 3/)).getByRole('textbox', { name: 'Search flavours' });
+
+it('flavour cards show the English name on up to 2 lines, the Romanian name below it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const card = flavourCard(/Cereal with milk/);
+  const english = within(card).getByText('Cereal with milk');
+  expect(english.className).toContain('line-clamp-2');
+  expect(english.className).not.toContain('truncate');
+  const romanian = within(card).getByText('Cereale cu lapte');
+  expect(romanian.className).toContain('text-turbo-muted');
+  expect(english.compareDocumentPosition(romanian) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // The English name typed in admin wins over the draft.
+  expect(within(flavourCard(/Elder blossom/)).getByText('Soc')).toBeTruthy();
+  // The selection line uses the same English name.
+  fireEvent.click(card);
+  expect(section(/^Step 3/).textContent).toContain('Selected flavours: 1/3Cereal with milk');
+});
+
+it('the cart line keeps the Romanian flavour name for the shisha master', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
+  expect(cartSpy.items[0]).toMatchObject({ flavors: ['Menta'] });
+});
+
+it('search finds flavours in either language and through synonyms', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'mint' } });
+  expect(flavourCard(/Menta/)).toBeTruthy();
+  expect(within(section(/^Step 3/)).queryByRole('button', { name: /Struguri/ })).toBeNull();
+  fireEvent.change(search(), { target: { value: 'GRAPE' } });
+  expect(flavourCard(/Struguri/)).toBeTruthy();
+  fireEvent.change(search(), { target: { value: 'cereale' } });
+  expect(flavourCard(/Cereal with milk/)).toBeTruthy();
+});
+
+it('says when no flavour matches, with Clear and Ask the shisha master', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'durian' } });
+  const empty = within(section(/^Step 3/)).getByTestId('flavour-search-empty');
+  // Only the message is a live region; the provider announces the call itself.
+  expect(within(empty).getByRole('status').textContent).toBe('No flavour found for "durian"');
+  fireEvent.click(within(empty).getByRole('button', { name: 'Ask the shisha master' }));
+  await act(async () => {});
+  expect(waiter.call).toHaveBeenCalledWith('table-5', 'u1');
+  expect(within(section(/^Step 3/)).getByTestId('flavour-search-empty').textContent).toContain('The shisha master is coming');
+
+  fireEvent.click(within(section(/^Step 3/)).getByRole('button', { name: 'Clear search' }));
+  expect((search() as HTMLInputElement).value).toBe('');
+  expect(within(section(/^Step 3/)).queryByText(/No flavour found/)).toBeNull();
+  expect(flavourCard(/Struguri/)).toBeTruthy();
+  expect(document.activeElement).toBe(search());
+});
+
+it('save mode: the empty search state offers Clear only', async () => {
+  await renderPage('/save-favourite');
+  pickHookah('Virginia');
+  fireEvent.change(search(), { target: { value: 'durian' } });
+  const empty = within(section(/^Step 3/)).getByTestId('flavour-search-empty');
+  expect(within(empty).queryByRole('button', { name: 'Ask the shisha master' })).toBeNull();
+  expect(within(section(/^Step 3/)).getByRole('button', { name: 'Clear search' })).toBeTruthy();
+});
+
+it('Step 1 tiles explain the tobacco with a one-line description and a strength badge', async () => {
+  await renderPage();
+  const step1 = section(/^Step 1/);
+  const virginia = within(step1).getByRole('button', { name: /^Virginia/ });
+  // The admin description only repeats the name, so the draft shows.
+  expect(virginia.textContent).toContain('Light and sweet, the easiest start for first-timers.');
+  expect(within(virginia).getByTestId('strength-badge').textContent).toBe('Light');
+  expect(virginia.getAttribute('aria-label')).toBe('Virginia, 85 Lei, Light');
+  const describedBy = virginia.getAttribute('aria-describedby')!;
+  expect(document.getElementById(describedBy)!.textContent).toBe('Light and sweet, the easiest start for first-timers.');
+  const dark = within(step1).getByRole('button', { name: /^Darkblend/ });
+  expect(within(dark).getByTestId('strength-badge').textContent).toBe('Strong');
+});
+
+it('mix cards show what is in them when set, else the promo text', async () => {
+  await renderPage();
+  const list = screen.getByRole('list', { name: 'Recommended mixes' });
+  const [turbo, berry] = within(list).getAllByRole('listitem');
+  expect(berry.textContent).toContain("What's in it: Blueberry, raspberry and mint");
+  expect(berry.textContent).not.toContain('Best seller');
+  expect(turbo.textContent).toContain('Guess the three flavours');
+  expect(turbo.textContent).not.toContain("What's in it");
+});
+
+it('on phones the cart bar is two rows too: count and total, then the call button and View Cart', async () => {
+  await renderPage();
+  buildAndAdd();
+  const bar = within(footer()).getByTestId('cart-bar');
+  const summary = within(bar).getByTestId('cart-summary');
+  const actions = within(bar).getByTestId('cart-actions');
+  expect(bar.className).toMatch(/(^|\s)flex-col(\s|$)/);
+  expect(bar.className).toContain('sm:flex-row');
+  expect(summary.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(summary).queryAllByRole('button')).toHaveLength(0);
+  expect(summary.textContent).toContain('1 item');
+  expect(summary.textContent).toContain('85 Lei');
+  // Row 2 wraps rather than letting a long called pill push into View Cart.
+  expect(actions.className).toContain('flex-wrap');
+  const row2 = within(actions).getAllByRole('button');
+  expect(row2[0]).toBe(within(actions).getByRole('button', { name: CALL }));
+  expect(row2[row2.length - 1].textContent).toBe('View Cart');
+  // The "Save as favourite?" row stays below, its own row.
+  const offer = within(footer()).getByRole('group', { name: 'Save as favourite?' });
+  expect(bar.contains(offer)).toBe(false);
+});
+
+it('puts the results straight under the search box; the selection row sits above it', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  const step3 = section(/^Step 3/);
+  const controls = [...step3.querySelectorAll('button, input')];
+  const at = controls.indexOf(search());
+  expect(controls.indexOf(within(step3).getByRole('button', { name: /Random Mix/ }))).toBeLessThan(at);
+  expect(controls.indexOf(within(step3).getByRole('button', { name: /Clear All/ }))).toBeLessThan(at);
+  expect(controls[at + 1]).toBe(flavourCard(/Menta/));
+});
+
+it('a fourth flavour gets an inline line under the search, not a toast', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  for (const name of ['Menta', 'Struguri', 'Cereale']) pickFlavor(name);
+  pickFlavor('Soc');
+  expect(toast).not.toHaveBeenCalled();
+  const notice = within(section(/^Step 3/)).getByTestId('flavour-limit');
+  expect(notice.getAttribute('role')).toBe('status');
+  expect(notice.textContent).toBe("You've picked 3 flavours. Remove one to change.");
+  expect(flavourCard(/Soc/).getAttribute('aria-pressed')).toBe('false');
+  pickFlavor('Menta');
+  expect(notice.textContent).toBe('');
+});
+
+it('Mix hookah: one line explains the doubled flavours, and the tag reads "on Virginia"', async () => {
+  await renderPage();
+  pickHookah('Mix');
+  const step3 = section(/^Step 3/);
+  expect(step3.textContent).toContain('Mix hookah: pick each flavour on Virginia or Darkblend tobacco.');
+  const onVirginia = within(step3).getAllByRole('button', { name: /Menta/ });
+  expect(onVirginia.map((b) => within(b).getByTestId('variant-tag').textContent).sort()).toEqual(['on Darkblend', 'on Virginia']);
+  cleanup();
+  await renderPage();
+  pickHookah('Virginia');
+  expect(section(/^Step 3/).textContent).not.toContain('Mix hookah:');
+});
+
+it('names the header cart button with its count', async () => {
+  await renderPage();
+  expect(screen.getByRole('button', { name: 'Cart, empty' })).toBeTruthy();
+  buildAndAdd();
+  expect(screen.getByRole('button', { name: 'Cart, 1 item' })).toBeTruthy();
+});
+
+it('keeps user-facing copy on "flavours"', async () => {
+  await renderPage();
+  pickHookah('Virginia');
+  expect(document.body.textContent).not.toMatch(/flavor/i);
+});
+
+it('the hookah of the day carries the same strength badge as its Step 1 tile', async () => {
+  await renderPage();
+  const card = screen.getByTestId('hookah-of-the-day');
+  expect(within(card).getByTestId('strength-badge').textContent).toBe('Strong');
+  const tile = within(section(/^Step 1/)).getByRole('button', { name: /^Darkblend/ });
+  expect(within(card).getByTestId('strength-badge').className).toBe(within(tile).getByTestId('strength-badge').className);
 });

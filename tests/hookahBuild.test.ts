@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrice, tobaccoDisplayName } from '../src/services/hookahBuild';
+import { buildPrice, hookahLines, tobaccoDisplayName } from '../src/services/hookahBuild';
 import { mixCategoryLabel } from '../src/services/mixCard';
 
 const NONE = { hasLED: false, hasColoredWater: false, hasAlcohol: false, hasFruits: false };
@@ -39,5 +39,17 @@ describe('mixCategoryLabel', () => {
 
   it('keeps a real category, trimmed', () => {
     expect(mixCategoryLabel(' Fruity ')).toBe('Fruity');
+  });
+});
+
+describe('hookahLines', () => {
+  it('one line when the hookah is named after its tobacco', () => {
+    expect(hookahLines({ hookah: 'Darkblend', tobaccoType: 'darkblend', strengthLabel: 'Standard' })).toEqual(['Darkblend · Standard']);
+    expect(hookahLines({ hookah: ' darkblend ', tobaccoType: 'darkblend' })).toEqual(['Darkblend']);
+  });
+  it('hookah and tobacco apart when they differ', () => {
+    expect(hookahLines({ hookah: 'Turbo LED', tobaccoType: 'virginia', strengthLabel: 'Milder' }))
+      .toEqual(['Hookah: Turbo LED', 'Tobacco: Virginia · Milder']);
+    expect(hookahLines({ hookah: 'Turbo LED' })).toEqual(['Hookah: Turbo LED']);
   });
 });

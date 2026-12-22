@@ -19,7 +19,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { menuHome } from '@/services/menuNav';
-import { tobaccoDisplayName } from '@/services/hookahBuild';
+import { hookahLines } from '@/services/hookahBuild';
+import { flavorLineEn } from '@/services/flavorNames';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -225,11 +226,8 @@ const Cart = () => {
                         <h3 className="font-semibold text-turbo-text break-words">{item.name}</h3>
                         {item.type === 'custom' && (
                           <div className="text-sm text-turbo-muted mt-1">
-                            <p>{`Hookah: ${item.hookah}`}</p>
-                            {item.tobaccoType && (
-                              <p>{`Tobacco: ${tobaccoDisplayName(item.tobaccoType, [])}${item.strengthLabel ? ` · ${item.strengthLabel}` : ''}`}</p>
-                            )}
-                            <p>{`Flavors: ${item.flavors?.join(', ')}`}</p>
+                            {hookahLines(item).map((line) => <p key={line}>{line}</p>)}
+                            <p>{`Flavours: ${(item.flavors ?? []).map(flavorLineEn).join(', ')}`}</p>
                             {(item.hasLED || item.hasColoredWater || item.hasAlcohol || item.hasFruits) && (
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {item.hasLED && (

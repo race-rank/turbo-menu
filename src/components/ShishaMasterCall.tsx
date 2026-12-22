@@ -1,5 +1,5 @@
 import React from 'react';
-import { BellRing, Loader2, X } from 'lucide-react';
+import { BellRing, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { comingTo, useShishaMasterCall } from '@/contexts/ShishaMasterCallContext';
 import { calledAgo } from '@/services/waiterCalls';
@@ -42,20 +42,21 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tig
           <div className="flex min-h-11 items-center gap-1.5 rounded-md border border-amber-400/60 px-2 text-amber-400">
             <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className={cn('flex flex-col leading-tight', tight && 'max-[379px]:sr-only')}>
-              <span className="text-xs font-semibold">Coming</span>
+              {/* Says who is coming; the shorter word only where the bar is tight. */}
+              <span className="text-xs font-semibold">{tight ? 'Coming' : 'Shisha master coming'}</span>
               <span className="text-[11px] text-turbo-muted whitespace-nowrap">{calledAgo(calledAt, now).replace('Called ', '')}</span>
             </span>
           </div>
           {canCancel && !tight && (
+            // A word, not a bare ✕, which read as "close this".
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 shrink-0"
+              variant="outline"
+              className="h-11 shrink-0 px-3"
               aria-label={CANCEL}
               disabled={cancelling}
               onClick={() => { void cancel(); }}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              Cancel
             </Button>
           )}
         </div>
@@ -83,6 +84,9 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tig
         <div className="min-w-0">
           <p className="font-medium text-turbo-text">{comingTo(tableLabel)}</p>
           <p className="text-sm text-turbo-muted">{calledAgo(calledAt, now)}</p>
+          {!canCancel && variant === 'card' && (
+            <p className="text-sm text-turbo-muted">Called from another phone at this table</p>
+          )}
         </div>
       </div>
       {canCancel && (

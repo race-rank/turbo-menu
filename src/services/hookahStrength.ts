@@ -6,7 +6,13 @@
  * agree.
  */
 export type TobaccoKind = 'virginia' | 'darkblend' | 'cigarleaf' | 'mix';
-export type StrengthLabel = 'Light' | 'Medium' | 'Strong';
+/**
+ * Relative words, not absolute ones: the Step 1 tiles already badge Virginia
+ * "Light" and Darkblend "Strong", so a Darkblend slider reading "Light" (or a
+ * Virginia one reading "Strong") contradicted them. "Standard" is the middle,
+ * the default, how the house serves it.
+ */
+export type StrengthLabel = 'Milder' | 'Standard' | 'Stronger';
 
 export interface StrengthRange {
   min: number;
@@ -14,17 +20,17 @@ export interface StrengthRange {
 }
 
 /**
- * Bottom third Light, top third Strong, the rest Medium; a single-value range
- * is Medium. Integer comparisons (3·offset against span), so a value sitting
+ * Bottom third Milder, top third Stronger, the rest Standard; a single-value
+ * range is Standard. Integer comparisons (3·offset against span), so a value sitting
  * exactly on a third never flips on a rounding error.
  */
 export const strengthLabel = (value: number, range: StrengthRange): StrengthLabel => {
   const span = range.max - range.min;
-  if (span <= 0) return 'Medium';
+  if (span <= 0) return 'Standard';
   const offset = Math.min(span, Math.max(0, value - range.min));
-  if (3 * offset < span) return 'Light';
-  if (3 * offset > 2 * span) return 'Strong';
-  return 'Medium';
+  if (3 * offset < span) return 'Milder';
+  if (3 * offset > 2 * span) return 'Stronger';
+  return 'Standard';
 };
 
 /** The middle of the range, rounded down. */
@@ -48,6 +54,6 @@ export const strengthRangeFor = (
   return { min: Math.min(range.min, range.max), max: Math.max(range.min, range.max) };
 };
 
-/** What a screen reader hears for the slider: "3, Strong". */
+/** What a screen reader hears for the slider: "3, Stronger". */
 export const strengthValueText = (value: number, range: StrengthRange): string =>
   `${value}, ${strengthLabel(value, range)}`;

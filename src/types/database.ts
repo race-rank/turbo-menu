@@ -139,6 +139,8 @@ export interface DatabaseTobaccoType {
 export interface DatabaseFlavor {
   id: string;
   name: string;
+  /** English name typed in admin; wins over the draft in services/flavorNames. */
+  nameEn?: string;
   image: string;
   compatibleTobaccoTypes: ('virginia' | 'darkblend' | 'cigarleaf')[];
   isActive: boolean;
@@ -155,6 +157,8 @@ export interface DatabaseRecommendedMix {
   flavorImages: string[];
   bgColor: string;
   promoText?: string;
+  /** "What's in it", shown instead of promoText when set. Turbo Mix leaves it empty. */
+  contents?: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
