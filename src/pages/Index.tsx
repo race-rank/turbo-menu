@@ -42,6 +42,7 @@ import { StrengthStep } from '@/components/hookah/StrengthStep';
 import { ExtrasStep } from '@/components/hookah/ExtrasStep';
 import { StepPlaceholder } from '@/components/hookah/StepPlaceholder';
 import { FlavourCard } from '@/components/hookah/FlavourCard';
+import { StrengthBadge } from '@/components/hookah/StrengthBadge';
 import { FlavourSearchEmpty } from '@/components/hookah/FlavourSearchEmpty';
 import { flavorLabels } from '@/services/flavorNames';
 import { searchFlavors } from '@/services/flavorSearch';
@@ -833,7 +834,14 @@ const Index = () => {
           {/* Its button orders; save mode orders nothing. */}
           {!saveMode && hookahOfTheDay && (
             <section>
-              <HookahOfTheDayCard resolved={hookahOfTheDay} onOrder={orderHookahOfTheDay} />
+              <HookahOfTheDayCard
+                resolved={hookahOfTheDay}
+                badge={(() => {
+                  const kind = getHookahTobaccoType(hookahOfTheDay.hookah.name);
+                  return kind ? tobaccoGuide(kind, tobaccoTypes).badge : undefined;
+                })()}
+                onOrder={orderHookahOfTheDay}
+              />
             </section>
           )}
           <section>
@@ -969,12 +977,7 @@ const Index = () => {
                     <span className="block text-lg font-bold text-amber-400 whitespace-nowrap">{`${hookah.price} Lei`}</span>
                     {guide && (
                       <>
-                        <span
-                          data-testid="strength-badge"
-                          className="mt-1 inline-block rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-turbo-text"
-                        >
-                          {guide.badge}
-                        </span>
+                        <span className="mt-1 block"><StrengthBadge badge={guide.badge} /></span>
                         <span id={descId} className="mt-1 block text-xs leading-snug text-turbo-muted">{guide.description}</span>
                       </>
                     )}

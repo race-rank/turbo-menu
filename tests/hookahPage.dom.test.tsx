@@ -570,3 +570,11 @@ it('keeps user-facing copy on "flavours"', async () => {
   pickHookah('Virginia');
   expect(document.body.textContent).not.toMatch(/flavor/i);
 });
+
+it('the hookah of the day carries the same strength badge as its Step 1 tile', async () => {
+  await renderPage();
+  const card = screen.getByTestId('hookah-of-the-day');
+  expect(within(card).getByTestId('strength-badge').textContent).toBe('Strong');
+  const tile = within(section(/^Step 1/)).getByRole('button', { name: /^Darkblend/ });
+  expect(within(card).getByTestId('strength-badge').className).toBe(within(tile).getByTestId('strength-badge').className);
+});

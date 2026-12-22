@@ -3,11 +3,15 @@ import { Star } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import type { ResolvedHookahOfTheDay } from '@/services/hookahOfTheDay';
+import type { TobaccoBadge } from '@/services/tobaccoGuide';
+import { StrengthBadge } from '@/components/hookah/StrengthBadge';
 
 interface Props {
   resolved: ResolvedHookahOfTheDay;
   /** Adds the day's hookah to the cart, as ordering a recommended mix does. */
   onOrder: () => void;
+  /** The tobacco's strength, as on the Step 1 tile; none when the type is unknown. */
+  badge?: TobaccoBadge;
 }
 
 /**
@@ -15,7 +19,7 @@ interface Props {
  * one line, the name gets its own line (wrapping, never clipped), and the price
  * shares the bottom row with Order without ever splitting "85 / Lei".
  */
-export const HookahOfTheDayCard: React.FC<Props> = ({ resolved, onOrder }) => {
+export const HookahOfTheDayCard: React.FC<Props> = ({ resolved, onOrder, badge }) => {
   const { hookah, promoText } = resolved;
 
   return (
@@ -35,6 +39,7 @@ export const HookahOfTheDayCard: React.FC<Props> = ({ resolved, onOrder }) => {
           />
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-bold leading-tight break-words">{hookah.name}</h3>
+            {badge && <span className="mt-1 block"><StrengthBadge badge={badge} /></span>}
             {promoText && (
               <p className="mt-1 text-sm text-turbo-muted line-clamp-3">{promoText}</p>
             )}
