@@ -7,17 +7,22 @@ import { StepPlaceholder } from './StepPlaceholder';
 interface Props {
   /** Null until a hookah (and so a tobacco) is picked. */
   range: StrengthRange | null;
+  /** The tobacco's menu name, for the hint above the slider. */
+  tobaccoName?: string;
   value: number;
   onChange: (value: number) => void;
 }
 
 /** Step 2. Every label comes from strengthLabel, relative to the tobacco's range. */
-export const StrengthStep = forwardRef<HTMLElement, Props>(({ range, value, onChange }, ref) => (
+export const StrengthStep = forwardRef<HTMLElement, Props>(({ range, tobaccoName, value, onChange }, ref) => (
   <section ref={ref} aria-labelledby="step-strength" className="scroll-mt-20">
     <h2 id="step-strength" className="text-xl font-semibold mb-4">Step 2: Strength</h2>
     {range ? (
       <Card className="bg-turbo-card border-border">
         <CardContent className="p-6 space-y-4">
+          <p className="text-sm text-turbo-muted">
+            {`How strong should your ${tobaccoName || 'tobacco'} be? Standard is how we usually serve it.`}
+          </p>
           <div className="flex items-center justify-between">
             <span className="text-sm">{`Strength ${value}`}</span>
             <span data-testid="strength-current" className="text-sm font-medium text-primary">

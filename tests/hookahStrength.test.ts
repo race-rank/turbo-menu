@@ -10,28 +10,28 @@ const labels = (min: number, max: number) => {
 };
 
 describe('strengthLabel', () => {
-  it('names a 1–3 range Light, Medium, Strong (no more "3 – Mild" at the Strong end)', () => {
-    expect(labels(1, 3)).toEqual(['Light', 'Medium', 'Strong']);
+  it('names a 1–3 range Milder, Standard, Stronger (no more "3 – Mild" at the Strong end)', () => {
+    expect(labels(1, 3)).toEqual(['Milder', 'Standard', 'Stronger']);
   });
 
   it('splits by thirds of the range, relative to it', () => {
-    expect(labels(1, 5)).toEqual(['Light', 'Light', 'Medium', 'Strong', 'Strong']);
-    expect(labels(3, 7)).toEqual(['Light', 'Light', 'Medium', 'Strong', 'Strong']);
-    expect(labels(7, 10)).toEqual(['Light', 'Medium', 'Medium', 'Strong']);
+    expect(labels(1, 5)).toEqual(['Milder', 'Milder', 'Standard', 'Stronger', 'Stronger']);
+    expect(labels(3, 7)).toEqual(['Milder', 'Milder', 'Standard', 'Stronger', 'Stronger']);
+    expect(labels(7, 10)).toEqual(['Milder', 'Standard', 'Standard', 'Stronger']);
   });
 
   it('has no floating-point edge at exactly one third', () => {
-    expect(labels(1, 4)).toEqual(['Light', 'Medium', 'Medium', 'Strong']);
-    expect(labels(0, 6)).toEqual(['Light', 'Light', 'Medium', 'Medium', 'Medium', 'Strong', 'Strong']);
+    expect(labels(1, 4)).toEqual(['Milder', 'Standard', 'Standard', 'Stronger']);
+    expect(labels(0, 6)).toEqual(['Milder', 'Milder', 'Standard', 'Standard', 'Standard', 'Stronger', 'Stronger']);
   });
 
-  it('is Medium for a single-value range', () => {
-    expect(strengthLabel(4, { min: 4, max: 4 })).toBe('Medium');
+  it('is Standard for a single-value range', () => {
+    expect(strengthLabel(4, { min: 4, max: 4 })).toBe('Standard');
   });
 
   it('clamps values outside the range', () => {
-    expect(strengthLabel(0, { min: 1, max: 3 })).toBe('Light');
-    expect(strengthLabel(9, { min: 1, max: 3 })).toBe('Strong');
+    expect(strengthLabel(0, { min: 1, max: 3 })).toBe('Milder');
+    expect(strengthLabel(9, { min: 1, max: 3 })).toBe('Stronger');
   });
 });
 
@@ -64,6 +64,15 @@ describe('strengthRangeFor', () => {
 
 describe('strengthValueText', () => {
   it('reads the value and its label for screen readers', () => {
-    expect(strengthValueText(3, { min: 1, max: 3 })).toBe('3, Strong');
+    expect(strengthValueText(3, { min: 1, max: 3 })).toBe('3, Stronger');
+  });
+});
+
+describe('the default strength', () => {
+  it('reads Standard for every range wider than one step', () => {
+    for (const [min, max] of [[1, 3], [1, 5], [6, 9], [3, 7], [0, 6], [1, 4]]) {
+      const range = { min, max };
+      expect(strengthLabel(defaultStrength(range), range)).toBe('Standard');
+    }
   });
 });

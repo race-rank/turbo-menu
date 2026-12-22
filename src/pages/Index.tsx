@@ -993,7 +993,13 @@ const Index = () => {
             )}
           </section>
 
-          <StrengthStep ref={step2Ref} range={strengthRange} value={tobaccoStrength} onChange={setTobaccoStrength} />
+          <StrengthStep
+            ref={step2Ref}
+            range={strengthRange}
+            tobaccoName={selectedTobaccoType ? tobaccoDisplayName(selectedTobaccoType, tobaccoTypes) : undefined}
+            value={tobaccoStrength}
+            onChange={setTobaccoStrength}
+          />
 
           <section ref={step3Ref} aria-labelledby="step-flavours">
             <h2 id="step-flavours" className="text-xl font-semibold mb-4">Step 3: Flavours (up to 3)</h2>

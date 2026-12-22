@@ -168,15 +168,18 @@ it("runs the strength slider over the tobacco's range, defaulting to the middle"
   expect(slider.getAttribute('aria-valuemin')).toBe('1');
   expect(slider.getAttribute('aria-valuemax')).toBe('3');
   expect(slider.getAttribute('aria-valuenow')).toBe('2');
-  expect(slider.getAttribute('aria-valuetext')).toBe('2, Medium');
+  expect(slider.getAttribute('aria-valuetext')).toBe('2, Standard');
   expect(slider.className).toContain('h-11');
   const step2 = section(/^Step 2/);
-  expect(within(step2).getByTestId('strength-min').textContent).toBe('Light');
-  expect(within(step2).getByTestId('strength-max').textContent).toBe('Strong');
+  expect(within(step2).getByTestId('strength-min').textContent).toBe('Milder');
+  expect(within(step2).getByTestId('strength-max').textContent).toBe('Stronger');
+
+  expect(step2.textContent).toContain('How strong should your Virginia be? Standard is how we usually serve it.');
+  expect(within(step2).getByTestId('strength-current').textContent).toBe('Standard');
 
   fireEvent.keyDown(slider, { key: 'ArrowRight' });
-  expect(slider.getAttribute('aria-valuetext')).toBe('3, Strong');
-  expect(within(step2).getByText('Strong', { selector: '[data-testid="strength-current"]' })).toBeTruthy();
+  expect(slider.getAttribute('aria-valuetext')).toBe('3, Stronger');
+  expect(within(step2).getByText('Stronger', { selector: '[data-testid="strength-current"]' })).toBeTruthy();
 });
 
 it('names the tobacco in the summary and each part once in the footer, with the running price', async () => {
@@ -185,10 +188,10 @@ it('names the tobacco in the summary and each part once in the footer, with the 
   const summary = screen.getByRole('heading', { name: 'Your selection' }).closest('section')!;
   expect(summary.textContent).not.toContain('undefined');
   expect(summary.textContent).toContain('Tobacco: Virginia');
-  expect(summary.textContent).toContain('Strength: 2 · Medium');
+  expect(summary.textContent).toContain('Strength: 2 · Standard');
   expect(within(summary).getByTestId('build-price').textContent).toBe('85 Lei');
 
-  expect(footer().textContent).toMatch(/Virginia\s*·\s*Medium/);
+  expect(footer().textContent).toMatch(/Virginia\s*·\s*Standard/);
   expect(footer().textContent!.match(/Virginia/g)).toHaveLength(1);
   expect(within(footer()).getByTestId('build-price').textContent).toBe('85 Lei');
 
@@ -203,7 +206,7 @@ it('carries the strength label on the cart line', async () => {
   pickFlavor('Menta');
   fireEvent.click(within(footer()).getByRole('button', { name: 'Add to Cart' }));
   expect(cartSpy.items).toHaveLength(1);
-  expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Medium', price: 85 });
+  expect(cartSpy.items[0]).toMatchObject({ type: 'custom', tobaccoType: 'virginia', tobaccoStrength: 2, strengthLabel: 'Standard', price: 85 });
 });
 
 const buildAndAdd = () => {
