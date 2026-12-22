@@ -299,3 +299,15 @@ it('shows a short welcome card with the full text behind "More about Turbo"', as
   expect(more.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByText(/Every flavour tells your story/)).toBeTruthy();
 });
+
+it('save mode still saves the build as a favourite and orders nothing', async () => {
+  await renderPage('/save-favourite');
+  expect(screen.queryByRole('button', { name: 'Order' })).toBeNull();
+  pickHookah('Virginia');
+  pickFlavor('Menta');
+  expect(within(footer()).queryByTestId('build-price')).toBeNull();
+  await act(async () => { fireEvent.click(within(footer()).getByRole('button', { name: 'Save to favourites' })); });
+  expect(favorites.add).toHaveBeenCalledWith('u1', expect.objectContaining({ kind: 'custom', hookahId: 'h-v', tobaccoStrength: 2 }));
+  expect(cartSpy.items).toHaveLength(0);
+  expect(screen.getByTestId('where').textContent).toBe('/account');
+});
