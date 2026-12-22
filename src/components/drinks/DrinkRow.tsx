@@ -5,6 +5,8 @@ import { splitDrinkSize } from '@/services/drinkName';
 import { cn } from '@/lib/utils';
 import { DrinkPicture } from './DrinkPicture';
 import { DrinkQuantityControl } from './DrinkQuantityControl';
+import { DrinkTags } from './DrinkTags';
+import { drinkTags } from '@/services/drinkTags';
 
 interface DrinkRowProps {
   drink: Drink;
@@ -14,6 +16,8 @@ interface DrinkRowProps {
   onOpen: () => void;
   /** A small category label above the name (search results). */
   label?: string;
+  /** Adds the Popular tag. */
+  popular?: boolean;
 }
 
 /**
@@ -22,7 +26,7 @@ interface DrinkRowProps {
  * an 88 px photo with Add / − n + below it on the right. Tapping the row opens
  * the details; the Add/stepper buttons do not.
  */
-export const DrinkRow: React.FC<DrinkRowProps> = ({ drink, quantity, onAdd, onRemove, onOpen, label }) => {
+export const DrinkRow: React.FC<DrinkRowProps> = ({ drink, quantity, onAdd, onRemove, onOpen, label, popular = false }) => {
   const { title, size } = splitDrinkSize(drink.name);
   return (
     <article
@@ -43,6 +47,7 @@ export const DrinkRow: React.FC<DrinkRowProps> = ({ drink, quantity, onAdd, onRe
         <h3 className="text-base font-semibold leading-snug text-turbo-text line-clamp-2 break-words">{title}</h3>
         {size && <p className="text-sm text-turbo-muted">{size}</p>}
         {drink.description && <p className="mt-0.5 text-sm text-turbo-muted line-clamp-1">{drink.description}</p>}
+        <DrinkTags tags={drinkTags(drink, { popular })} className="mt-1.5" />
         <p className="mt-auto pt-1 text-lg font-bold text-amber-400">{formatLei(drink.priceLei)}</p>
       </div>
       <div className="flex w-[104px] shrink-0 flex-col items-center gap-2">

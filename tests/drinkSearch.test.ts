@@ -20,10 +20,37 @@ const MENU: DrinksMenu = {
 const names = (q: string) => searchDrinks(MENU, q).map((d) => d.name);
 
 describe('categoryLabel', () => {
-  it('shows the feed name with spaced hyphens as en dashes', () => {
-    expect(categoryLabel('Coffee - Lapte vegetal')).toBe('Coffee – Lapte vegetal');
-    expect(categoryLabel('Cocktails')).toBe('Cocktails');
+  it('gives every known feed category its English label', () => {
+    const table: Array<[string, string]> = [
+      ['Bere', 'Beer'],
+      ['Cocktails', 'Cocktails'],
+      ['Coffee', 'Coffee'],
+      ['Coffee - Lapte vegetal', 'Coffee · plant milk'],
+      ['Infuzie ceai', 'Tea'],
+      ['Limonada', 'Lemonade'],
+      ['Mocktails', 'Mocktails'],
+      ['Răcoritoare', 'Soft drinks'],
+      ['Shots & others', 'Shots & more'],
+      ['Smoothies & Milkshakes', 'Smoothies & milkshakes'],
+      ['Snacks', 'Snacks'],
+      ['Vin', 'Wine'],
+      ['Other', 'Other'],
+    ];
+    for (const [ro, en] of table) expect(categoryLabel(ro)).toBe(en);
+  });
+
+  it('matches whatever the dash, diacritics, case or spacing', () => {
+    expect(categoryLabel('Coffee – Lapte vegetal')).toBe('Coffee · plant milk');
+    expect(categoryLabel('Coffee-Lapte Vegetal')).toBe('Coffee · plant milk');
+    expect(categoryLabel('Racoritoare')).toBe('Soft drinks');
+    expect(categoryLabel(' răcoritoare ')).toBe('Soft drinks');
+    expect(categoryLabel('Răcoritoare')).toBe('Soft drinks');
+  });
+
+  it('shows an unknown category by its own name, spaced hyphens as en dashes', () => {
     expect(categoryLabel('Jäger-Cola')).toBe('Jäger-Cola');
+    expect(categoryLabel('Ceaiuri - reci')).toBe('Ceaiuri – reci');
+    expect(categoryLabel('Popular')).toBe('Popular');
   });
 });
 
@@ -58,6 +85,14 @@ describe('searchDrinks', () => {
     expect(names('racoritoare')).toEqual(['Aqua Carpatica Plata (750 ml)', 'Pepsi Max (250 ml)']);
     expect(names('răcoritoare')).toHaveLength(2);
     expect(names('lapte vegetal')).toEqual(['Cortado – LV Ovaz']);
+  });
+
+  it('matches the English category label too', () => {
+    expect(names('soft drinks')).toEqual(['Aqua Carpatica Plata (750 ml)', 'Pepsi Max (250 ml)']);
+    expect(names('plant milk')).toEqual(['Cortado – LV Ovaz']);
+    expect(names('beer')).toEqual(['Guinness (440 ml)', 'Carlsberg 0% (330 ml)']);
+    expect(names('beer 0%')).toEqual(['Carlsberg 0% (330 ml)']);
+    expect(names('lemonade')).toEqual(['Limonada Clasica']);
   });
 
   it('needs every word to match somewhere (AND)', () => {

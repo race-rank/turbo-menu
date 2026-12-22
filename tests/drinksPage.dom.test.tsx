@@ -49,7 +49,9 @@ const intersect = (el: Element, isIntersecting: boolean) => act(() => {
 
 const drink = (productId: number, name: string, priceLei: number, categoryId: number, categoryName: string): Drink => ({
   productId, name, description: `${name} description`, priceLei, image: null, categoryId, categoryName,
-  nutrition: productId === 1 ? [{ name: 'Sugar', value: '0 g' }] : [],
+  nutrition: productId === 1
+    ? [{ name: 'Valoare energetică kj', value: '410.5' }, { name: 'Zaharuri', value: '8.1877 g' }, { name: 'Sare', value: '0.09 g' }, { name: 'Grăsimi', value: '0 g' }]
+    : productId === 2 ? [{ name: 'Grăsimi', value: '0 g' }] : [],
 });
 const MENU: DrinksMenu = {
   fetchedAtMs: 1,
@@ -64,6 +66,8 @@ vi.mock('../src/hooks/useDrinksMenu', () => ({ useDrinksMenu: () => hookState })
 vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
 vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
 vi.mock('../src/hooks/use-toast', () => ({ toast: vi.fn() }));
+const popularState = { ids: [] as number[] };
+vi.mock('../src/hooks/usePopularDrinks', () => ({ usePopularDrinks: () => popularState.ids }));
 const { default: Drinks } = await import('../src/pages/Drinks');
 const { CartProvider } = await import('../src/contexts/CartContext');
 const { toast } = await import('../src/hooks/use-toast');
@@ -91,6 +95,7 @@ beforeEach(() => {
   hookState.menu = MENU;
   hookState.status = 'ready';
   hookState.retry = vi.fn();
+  popularState.ids = [];
 });
 afterEach(() => {
   cleanup();
@@ -106,8 +111,8 @@ const pickerButton = () => screen.queryByRole('button', { name: /, change catego
 
 it('renders a tile and a section per category, with prices', () => {
   renderPage();
-  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Răcoritoare3 drinks']);
-  expect(screen.getByRole('heading', { level: 2, name: 'Răcoritoare' })).toBeTruthy();
+  expect(within(tiles()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cocktails1 drink', 'Soft drinks3 drinks']);
+  expect(screen.getByRole('heading', { level: 2, name: 'Soft drinks' })).toBeTruthy();
   expect(within(card('Cola')).getByText('12,50 Lei')).toBeTruthy();
   expect(within(card('Bailey’s Dream')).getByText('32 Lei')).toBeTruthy();
 });
@@ -119,8 +124,8 @@ it('has no horizontally scrolling chip row', () => {
 
 it('a tile jumps to its section', () => {
   renderPage();
-  fireEvent.click(within(tiles()).getByRole('button', { name: /Răcoritoare/ }));
-  const section = screen.getByRole('region', { name: 'Răcoritoare' });
+  fireEvent.click(within(tiles()).getByRole('button', { name: /Soft drinks/ }));
+  const section = screen.getByRole('region', { name: 'Soft drinks' });
   expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
 });
 
@@ -149,11 +154,11 @@ it('the tiles count as gone once they are under the header and the picker bar', 
 it('the scroll-spy names the current section and marks it in the sheet', () => {
   renderPage();
   intersect(tiles(), false);
-  intersect(screen.getByRole('region', { name: 'Răcoritoare' }), true);
-  expect(pickerButton()!.textContent).toBe('Răcoritoare');
+  intersect(screen.getByRole('region', { name: 'Soft drinks' }), true);
+  expect(pickerButton()!.textContent).toBe('Soft drinks');
   fireEvent.click(pickerButton()!);
   const sheet = screen.getByRole('dialog', { name: 'Categories' });
-  expect(within(sheet).getByRole('button', { name: /^Răcoritoare/ }).getAttribute('aria-current')).toBe('true');
+  expect(within(sheet).getByRole('button', { name: /^Soft drinks/ }).getAttribute('aria-current')).toBe('true');
   expect(within(sheet).getByRole('button', { name: /^Cocktails/ }).getAttribute('aria-current')).toBeNull();
 });
 
@@ -162,12 +167,12 @@ it('picking a category in the sheet closes it and jumps there', () => {
   intersect(tiles(), false);
   fireEvent.click(pickerButton()!);
   const sheet = screen.getByRole('dialog', { name: 'Categories' });
-  fireEvent.click(within(sheet).getByRole('button', { name: /^Răcoritoare/ }));
+  fireEvent.click(within(sheet).getByRole('button', { name: /^Soft drinks/ }));
   expect(sheet.getAttribute('data-state')).toBe('closed');
-  const section = screen.getByRole('region', { name: 'Răcoritoare', hidden: true });
+  const section = screen.getByRole('region', { name: 'Soft drinks', hidden: true });
   expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(section);
   expect(pickerButton() ?? screen.getByRole('button', { name: /, change category$/, hidden: true })).toBeTruthy();
-  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Răcoritoare');
+  expect(screen.getByRole('button', { name: /, change category$/, hidden: true }).textContent).toBe('Soft drinks');
 });
 
 it('"All categories" goes back to the tiles', () => {
@@ -196,7 +201,7 @@ it('search shows one flat list with category labels and hides the sections', () 
   expect(within(results).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
     'Bailey’s Dream', 'Cola', 'Fanta', 'Aqua Carpatica Plata (750 ml)',
   ]);
-  expect(within(card('Cola')).getByText('Răcoritoare')).toBeTruthy();
+  expect(within(card('Cola')).getByText('Soft drinks')).toBeTruthy();
   expect(screen.getByRole('status').textContent).toBe('4 drinks found');
 });
 
@@ -305,12 +310,40 @@ it('Add without a table shows the table toast and adds nothing', () => {
   expect(qty('Cola')).toBeNull();
 });
 
-it('opens the details with the nutrition table', () => {
+it('the details keep nutrition in a collapsed section, in English and rounded', () => {
   renderPage();
   fireEvent.click(within(card('Bailey’s Dream')).getByText('Bailey’s Dream description'));
   const dialog = screen.getByRole('dialog');
-  expect(within(dialog).getByText('Nutrition (per portion)')).toBeTruthy();
-  expect(within(dialog).getByText('0 g')).toBeTruthy();
+  const summary = within(dialog).getByText('Nutrition, from turbolife.ro').closest('summary')!;
+  const details = summary.closest('details')!;
+  expect(details.open).toBe(false);
+  expect(summary.className).toMatch(/min-h-11/);
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  const rows = within(details).getAllByRole('row').map((r) => r.textContent);
+  expect(rows).toEqual(['Sugars8 g', 'Salt<1 g']);
+  expect(within(dialog).queryByText(/kcal|kj/i)).toBeNull();
+});
+
+it('a drink whose nutrition is all zero has no nutrition section', () => {
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByText('Cola description'));
+  expect(within(screen.getByRole('dialog')).queryByText(/Nutrition/)).toBeNull();
+});
+
+it('rows show small, non-interactive tags; drinks without any show none', () => {
+  renderPage();
+  const tags = (name: string) => within(card(name)).queryAllByRole('listitem').map((t) => t.textContent);
+  expect(tags('Cola')).toEqual(['Alcohol-free']);
+  expect(tags('Bailey’s Dream')).toEqual([]);
+  expect(within(card('Cola')).getByRole('list', { name: 'Tags' }).querySelector('button, a, [tabindex]')).toBeNull();
+});
+
+it('the details sheet shows the drink tags', () => {
+  renderPage();
+  fireEvent.click(within(card('Cola')).getByText('Cola description'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(within(dialog).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Alcohol-free']);
 });
 
 it('the details sheet has one 44 px Close button', () => {
@@ -445,4 +478,62 @@ it('uses 44px targets and AA colours for Add and the stepper', () => {
   for (const tile of within(tiles()).getAllByRole('button')) {
     expect(tile.className).toMatch(/\bh-24\b/);
   }
+});
+
+// ---------------------------------------------------------------- Popular
+const BIG: DrinksMenu = {
+  fetchedAtMs: 1,
+  categories: [
+    { id: 10, name: 'Cocktails', drinks: [drink(51, 'Negroni', 30, 10, 'Cocktails'), drink(52, 'Mojito', 28, 10, 'Cocktails'), drink(53, 'Spritz', 27, 10, 'Cocktails')] },
+    { id: 20, name: 'Răcoritoare', drinks: [drink(61, 'Cola', 12, 20, 'Răcoritoare'), drink(62, 'Fanta', 12, 20, 'Răcoritoare'), drink(63, 'Sprite', 12, 20, 'Răcoritoare')] },
+  ],
+};
+const articles = (root: HTMLElement) => within(root).getAllByRole('article').map((a) => a.getAttribute('aria-label'));
+
+it('Popular stays hidden while fewer than 5 stored ids are on the menu', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 999, 998, 52, 62]; // 4 live, 2 gone
+  renderPage();
+  expect(screen.queryByRole('region', { name: 'Popular' })).toBeNull();
+  expect(within(tiles()).queryByRole('button', { name: /Popular/ })).toBeNull();
+  expect(screen.queryByText('Popular')).toBeNull();
+});
+
+it('Popular shows first, as a section, a tile and a sheet row, once 5 ids are live', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 999, 52, 62, 53];
+  renderPage();
+  const section = screen.getByRole('region', { name: 'Popular' });
+  expect(articles(section)).toEqual(['Cola', 'Negroni', 'Mojito', 'Fanta', 'Spritz']);
+  // Normal vertical rows, no scroller.
+  expect(section.querySelector('[class*="overflow-x"]')).toBeNull();
+  const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'));
+  expect(regions[0]).toBe('drinks-cat--1-h');
+  expect(within(tiles()).getAllByRole('button')[0].textContent).toBe('Popular5 drinks');
+
+  fireEvent.click(within(tiles()).getByRole('button', { name: /^Popular/ }));
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+
+  intersect(tiles(), false);
+  fireEvent.click(pickerButton()!);
+  const sheet = screen.getByRole('dialog', { name: 'Categories' });
+  const rows = within(sheet).getAllByRole('button').map((b) => b.textContent);
+  expect(rows[1]).toMatch(/^Popular5 drinks/);
+});
+
+it('popular drinks carry the Popular tag wherever they appear', () => {
+  hookState.menu = BIG;
+  popularState.ids = [61, 51, 52, 62, 53];
+  renderPage();
+  const inCocktails = screen.getByRole('region', { name: 'Cocktails' });
+  const negroni = within(inCocktails).getByRole('article', { name: 'Negroni' });
+  expect(within(negroni).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Popular']);
+  const sprite = within(screen.getByRole('region', { name: 'Soft drinks' })).getByRole('article', { name: 'Sprite' });
+  expect(within(sprite).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Alcohol-free']);
+
+  typeSearch('cola');
+  expect(within(screen.getByRole('article', { name: 'Cola' })).getByText('Popular')).toBeTruthy();
+  fireEvent.click(within(screen.getByRole('article', { name: 'Cola' })).getByText('Cola description'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(within(dialog).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((t) => t.textContent)).toEqual(['Popular', 'Alcohol-free']);
 });
