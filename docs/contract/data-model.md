@@ -333,14 +333,18 @@ it into a custom favourite with `userMixToFavorite`:
 
 Reference: `src/services/drinksFeed.ts` (pure parsing, vectors in
 `contract/vectors/drinks.json`), `src/services/drinksService.ts` (fetch + cache),
-`src/hooks/useDrinksMenu.ts`, `src/pages/Drinks.tsx` (`/drinks`).
+`src/hooks/useDrinksMenu.ts`, `src/pages/Drinks.tsx` (`/drinks`; the drinks QR is
+`/drinks/table-N` or `/drinks/bar`, which stores `turbo-table` as `/table-N` / `/bar`, the
+same as the hookah QR).
 
 Drinks are not in Firestore. Staff manage them in the turbolife.ro WordPress shop and the
-app reads the public WooCommerce Store API (no key). The web app calls its own
-`/api/drinks/*`, which Vercel (`vercel.json`) and the Vite dev server forward to
-`https://turbolife.ro/wp-json/wc/store/v1/*`: turbolife.ro's page cache can serve a copy
-without `Access-Control-Allow-Origin`, so browsers can't call it directly. Native apps have
-no CORS and call turbolife.ro directly:
+app reads the public WooCommerce Store API (no key), straight from the browser.
+turbolife.ro's LiteSpeed page cache serves one stored copy of each URL to everyone, and a
+copy first stored for a request without our `Origin` has no `Access-Control-Allow-Origin`.
+So the web app adds `_tm=<page host>-<UTC YYYYMMDDHH>` to every request: only our pages ask
+for that URL, and prices are at most an hour old. A server-side proxy doesn't work: the host
+answers datacenter IPs (Vercel) with a "One moment, please..." HTML bot check. Native apps
+have no CORS and may skip `_tm`:
 
 - `GET https://turbolife.ro/wp-json/wc/store/v1/products?per_page=100&page=N`, from page 1
   until a page has fewer than 100 items or `X-WP-TotalPages` is reached, at most 10 pages.

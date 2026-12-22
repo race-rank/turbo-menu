@@ -8,14 +8,6 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
-    // Same forward as vercel.json: /api/drinks/* -> turbolife.ro Store API.
-    proxy: {
-      "/api/drinks": {
-        target: "https://turbolife.ro",
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/api\/drinks/, "/wp-json/wc/store/v1"),
-      },
-    },
   },
   plugins: [
     react(),

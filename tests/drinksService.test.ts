@@ -25,7 +25,7 @@ vi.mock('../src/services/drinksService', async (importOriginal) => {
   return { ...real, fetchDrinksMenu: (...a: unknown[]) => fetchMenu(...a) };
 });
 const real = await vi.importActual<typeof import('../src/services/drinksService')>('../src/services/drinksService');
-const { DRINKS_API, DRINKS_UPSTREAM, DRINKS_CACHE_KEY, readDrinksCache, writeDrinksCache } = real;
+const { DRINKS_API, DRINKS_CACHE_KEY, drinksCacheTag, readDrinksCache, writeDrinksCache } = real;
 const { useDrinksMenu } = await import('../src/hooks/useDrinksMenu');
 
 afterEach(() => { cleanup(); localStorage.clear(); fetchMenu.mockReset(); });
@@ -40,12 +40,15 @@ const json = (body: unknown, headers: Record<string, string> = {}) =>
 type Route = (url: URL) => Response | Promise<Response>;
 const fakeFetch = (route: Route) => {
   const calls: string[] = [];
+  const tags: (string | null)[] = [];
   const impl = vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost');
+    tags.push(url.searchParams.get('_tm'));
+    url.searchParams.delete('_tm');
     calls.push(url.pathname + url.search);
     return route(url);
   }) as unknown as typeof fetch;
-  return { impl, calls };
+  return { impl, calls, tags };
 };
 
 const storeRoute = (pages: unknown[][], headers: (page: number) => Record<string, string> = () => ({})): Route => (url) => {
@@ -57,18 +60,32 @@ const storeRoute = (pages: unknown[][], headers: (page: number) => Record<string
   return new Response('nope', { status: 404 });
 };
 
+describe('drinksCacheTag', () => {
+  it('is our host plus the UTC hour, so turbolife.ro caches a copy per site and per hour', () => {
+    expect(drinksCacheTag('turbo.example.ro', Date.UTC(2026, 11, 22, 9, 59))).toBe('turbo.example.ro-2026122209');
+    expect(drinksCacheTag('turbo.example.ro', Date.UTC(2026, 11, 22, 10, 0))).toBe('turbo.example.ro-2026122210');
+  });
+});
+
 describe('fetchDrinksMenu', () => {
+  it('tags every request with the same cache tag', async () => {
+    const { impl, tags } = fakeFetch(storeRoute([productPage(100), productPage(41, 100)]));
+    await real.fetchDrinksMenu(impl);
+    expect(tags).toHaveLength(3);
+    expect(new Set(tags).size).toBe(1);
+    expect(tags[0]).toMatch(/^.+-\d{10}$/);
+  });
+
   it('pages until a short page, and groups by the categories endpoint', async () => {
     const { impl, calls } = fakeFetch(storeRoute([productPage(100), productPage(41, 100)]));
     const menu = await real.fetchDrinksMenu(impl);
     const productCalls = calls.filter((c) => c.includes('/products?'));
     expect(productCalls).toEqual([
-      '/api/drinks/products?per_page=100&page=1',
-      '/api/drinks/products?per_page=100&page=2',
+      '/wp-json/wc/store/v1/products?per_page=100&page=1',
+      '/wp-json/wc/store/v1/products?per_page=100&page=2',
     ]);
-    expect(calls).toContain('/api/drinks/products/categories');
-    expect(DRINKS_API).toBe('/api/drinks');
-    expect(DRINKS_UPSTREAM).toBe('https://turbolife.ro/wp-json/wc/store/v1');
+    expect(calls).toContain('/wp-json/wc/store/v1/products/categories');
+    expect(DRINKS_API).toBe('https://turbolife.ro/wp-json/wc/store/v1');
     const total = menu.categories.reduce((n, c) => n + c.drinks.length, 0);
     expect(total).toBe(141);
     expect(menu.categories.map((c) => c.name)).toEqual(['Cocktails', 'Smoothies & Milkshakes', 'Vin', 'Other']);
