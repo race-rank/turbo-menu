@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/api/drinks/:path*",
-      "destination": "https://turbolife.ro/wp-json/wc/store/v1/:path*"
-    },
-    {
       "source": "/:path*",
       "destination": "/index.html"
     }

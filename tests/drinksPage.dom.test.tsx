@@ -46,11 +46,12 @@ const { CartProvider } = await import('../src/contexts/CartContext');
 const { toast } = await import('../src/hooks/use-toast');
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
-const renderPage = () => render(
+const renderPage = (path = '/drinks') => render(
   <CartProvider>
-    <MemoryRouter initialEntries={['/drinks']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/drinks" element={<Drinks />} />
+        <Route path="/drinks/:tableId" element={<Drinks />} />
         <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>
@@ -135,11 +136,25 @@ it('shows the error with a Retry that refetches', () => {
   expect(hookState.retry).toHaveBeenCalledTimes(1);
 });
 
-it('the switch marks Drinks and goes back to the table menu', () => {
-  localStorage.setItem('turbo-table', '/table-4');
+it('has no Hookah | Drinks switch', () => {
   renderPage();
-  const drinksTab = screen.getByRole('button', { name: /drinks/i, pressed: true });
-  expect(drinksTab).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /hookah/i, pressed: false }));
-  expect(screen.getByTestId('where').textContent).toBe('/table-4');
+  expect(screen.queryByRole('button', { name: /hookah/i })).toBeNull();
+});
+
+it('the drinks QR /drinks/table-N sets the table, so ordering works', () => {
+  renderPage('/drinks/table-7');
+  expect(localStorage.getItem('turbo-table')).toBe('/table-7');
+  fireEvent.click(within(card('Cola')).getByRole('button', { name: 'Add Cola' }));
+  expect(within(card('Cola')).getByLabelText('Quantity').textContent).toBe('1');
+});
+
+it('the bar QR /drinks/bar sets the bar', () => {
+  renderPage('/drinks/bar');
+  expect(localStorage.getItem('turbo-table')).toBe('/bar');
+});
+
+it('ignores a junk table in the drinks URL', () => {
+  localStorage.setItem('turbo-table', '/table-4');
+  renderPage('/drinks/nonsense');
+  expect(localStorage.getItem('turbo-table')).toBe('/table-4');
 });

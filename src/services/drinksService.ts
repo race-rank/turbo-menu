@@ -2,21 +2,33 @@
  * Loads the drinks menu from the public turbolife.ro WooCommerce Store API
  * (no key) and caches it in localStorage.
  *
- * The browser calls our own /api/drinks, which Vercel (vercel.json) and the
- * Vite dev server (vite.config.ts) forward to turbolife.ro. Calling turbolife.ro
- * directly is not reliable: its LiteSpeed page cache serves one copy of each
- * URL to everyone, and a copy first cached for a request without an Origin
- * header has no Access-Control-Allow-Origin, so browsers block it.
+ * The browser calls turbolife.ro directly. Two traps shape how:
+ * - turbolife.ro's LiteSpeed page cache serves one stored copy of each URL to
+ *   everyone for up to 7 days. A copy first stored for a request without our
+ *   Origin (a bot, curl) has no Access-Control-Allow-Origin, so browsers block
+ *   it. Every request therefore carries `_tm=<our host>-<UTC hour>`: only our
+ *   own pages ask for that URL, so its stored copy allows our origin, and the
+ *   hour keeps prices at most an hour old.
+ * - The host shows a "One moment, please..." bot check to datacenter IPs, so a
+ *   server-side proxy (e.g. a Vercel rewrite) gets HTML instead of JSON.
  */
 import { groupDrinks, parseStoreCategories, parseStoreProduct, type Drink, type DrinkCategory } from './drinksFeed';
 
-export const DRINKS_UPSTREAM = 'https://turbolife.ro/wp-json/wc/store/v1';
-export const DRINKS_API = '/api/drinks';
+export const DRINKS_API = 'https://turbolife.ro/wp-json/wc/store/v1';
 export const DRINKS_CACHE_KEY = 'turbo-drinks-cache';
 export interface DrinksMenu { fetchedAtMs: number; categories: DrinkCategory[] }
 
 const PER_PAGE = 100;
 const MAX_PAGES = 10;
+
+/** `<host>-<YYYYMMDDHH>` in UTC, e.g. `turbo.example.ro-2026122209`. */
+export const drinksCacheTag = (host: string, nowMs: number): string => {
+  const d = new Date(nowMs);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${host}-${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}${two(d.getUTCHours())}`;
+};
+
+const pageHost = () => (typeof window !== 'undefined' && window.location?.host) || 'turbo-menu';
 
 const getJson = async (fetchImpl: typeof fetch, url: string): Promise<{ body: unknown; totalPages: number | null }> => {
   const res = await fetchImpl(url, { headers: { Accept: 'application/json' } });
@@ -25,10 +37,10 @@ const getJson = async (fetchImpl: typeof fetch, url: string): Promise<{ body: un
   return { body: await res.json(), totalPages: Number.isInteger(header) && header > 0 ? header : null };
 };
 
-const fetchAllProducts = async (fetchImpl: typeof fetch): Promise<unknown[]> => {
+const fetchAllProducts = async (fetchImpl: typeof fetch, tag: string): Promise<unknown[]> => {
   const all: unknown[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const { body, totalPages } = await getJson(fetchImpl, `${DRINKS_API}/products?per_page=${PER_PAGE}&page=${page}`);
+    const { body, totalPages } = await getJson(fetchImpl, `${DRINKS_API}/products?per_page=${PER_PAGE}&page=${page}&_tm=${tag}`);
     if (!Array.isArray(body)) throw new Error('Drinks feed: products is not a list');
     all.push(...body);
     if (body.length < PER_PAGE) break;
@@ -43,9 +55,10 @@ const fetchAllProducts = async (fetchImpl: typeof fetch): Promise<unknown[]> => 
  * parallel; parses + groups. Throws on non-OK HTTP or no drinks at all.
  */
 export const fetchDrinksMenu = async (fetchImpl: typeof fetch = (input, init) => fetch(input, init)): Promise<DrinksMenu> => {
+  const tag = encodeURIComponent(drinksCacheTag(pageHost(), Date.now()));
   const [rawProducts, rawCategories] = await Promise.all([
-    fetchAllProducts(fetchImpl),
-    getJson(fetchImpl, `${DRINKS_API}/products/categories`).then((r) => r.body),
+    fetchAllProducts(fetchImpl, tag),
+    getJson(fetchImpl, `${DRINKS_API}/products/categories?_tm=${tag}`).then((r) => r.body),
   ]);
   const seen = new Set<number>();
   const drinks: Drink[] = [];
