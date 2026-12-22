@@ -59,7 +59,6 @@ vi.mock('../src/services/favoritesService', () => ({
 }));
 vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../src/contexts/TableContext', () => ({ useTable: () => ({ table: null, setTable: () => {} }) }));
-vi.mock('../src/components/CallWaiterButton', () => ({ CallWaiterButton: () => <button type="button">Call waiter</button> }));
 vi.mock('../src/components/RatePromptDialog', () => ({ RatePromptDialog: () => null }));
 vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
 vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ christmas: false }) }));
