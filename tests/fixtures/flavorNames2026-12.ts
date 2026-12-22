@@ -1,0 +1,21 @@
+/** The 121 flavour names on the live menu copy, 2026-12-22, spelled as stored. */
+export const CURRENT_FLAVOR_NAMES = [
+  'Violete', 'Fructe de padure', 'Lamaie Tonic', 'Napolitane cu Lamaie', 'Ciocolata Neagra', 'Lychee',
+  'Lady Killer', 'Gem de Capsune', 'Irish Cream ', 'Parfum de Cirese', 'Bubblegum', 'Cereale cu lapte',
+  'Lavanda', 'Mango', 'Carribean Rum', 'Fructul dragonului', 'Capsune Cocos', 'Kinder Bueno', 'Ghimbir',
+  'Hazelnuts', 'Cheesecake', 'Coacăze', 'Pere', 'Cola', ' Parfum de Trandafiri', 'Fructul pasiunii',
+  'Whisky', 'Sour Berrys', 'Blue ice', 'Orez cu lapte', 'Ceai verde', 'Mar verde', 'Tarta de Lamaie',
+  'Portocala', 'Agava Cactus', 'Papaya', 'Migdale sofran', 'Love66', 'Piersica', 'Lamaie',
+  'Lapte cu Scortisoara ', 'Caramel ', 'Ananas', 'Cane Mint', 'Parfum de Vanilie Afumata', 'Inghetata',
+  'Rocketman', 'Cactus', 'Afine', 'Ciocolata alba cu zmeura', 'Capsuna', 'Strudel de Mere', 'Tarhon',
+  'Struguri', 'Aperol Spritz', 'Migdale', 'Jeleu de Cola', 'Bubblegum', 'Trabuc', 'Iaurt de ananas',
+  'Cactus Absint', 'Struguri negri menta', 'Pepene rosu', 'Banana Smoothie', 'Papaya Sorbet', 'Vanilie',
+  'Porumb', 'Pomelo', 'Ceai roșu', 'Hawaii', 'Banana', 'Lapte condensat', 'Mure', 'Lime', 'Gref',
+  'Ceai de Iasomie', 'Smochin ', 'Trabuc Vanilie', 'Sour Berries', 'Bergamot', 'Vodka Cafea',
+  'Jeleu de lamaie', 'Aloe Vera', 'Placinta de dovleac', 'Busuioc', 'Kashmir cu Piersica ', 'Black Olive',
+  'Zmeura', 'Soc', 'Energizant', 'Gem de Caise', 'Code Red', 'Cocos', 'Pinkman', 'Cirese',
+  'Iaurt de capsune', 'Miere', 'Trandafir', 'Gref Roz', 'Jager', 'Brad', 'Brownie', 'Mix de 16 fructe',
+  'Guava', 'Pepene Galben', 'Rubarba', 'Portocala rosie', 'Baclava', 'Lemongrass', 'Kiwi Rosu',
+  'Iaurt de piersici', 'Cinamon Roll', 'Kiwi', 'Vafe belgiene', 'Tiramisu', 'Skittles', 'Bujor', 'Fistic',
+  'Champagne', 'Biscuiti cu lapte', 'Agrese',
+];
