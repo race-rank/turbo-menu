@@ -97,7 +97,7 @@ export const ShishaMasterCall: React.FC<ShishaMasterCallProps> = ({ variant, tig
 
   const button = (
     <Button
-      className={cn('h-11 gap-2 whitespace-normal', variant === 'card' ? 'w-full sm:w-auto px-5' : 'px-4')}
+      className={cn('min-h-11 h-auto gap-2 whitespace-normal py-2', variant === 'card' ? 'w-full sm:w-auto px-5' : 'px-4')}
       aria-busy={calling}
       disabled={calling}
       onClick={() => { void call(); }}
