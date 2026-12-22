@@ -21,7 +21,11 @@ export const WelcomeHeader: React.FC = () => {
   const [open, setOpen] = useState(false);
   const moreId = useId();
   return (
-    <div className="relative flex min-h-[200px] flex-col justify-center py-6 text-center overflow-hidden rounded-lg">
+    <div
+      // At Christmas, Santa flies across the top 60 px; the text starts below
+      // that lane so the sleigh never crosses "Merry Christmas".
+      className={`relative flex min-h-[200px] flex-col justify-center pb-6 text-center overflow-hidden rounded-lg ${christmas ? 'pt-16' : 'pt-6'}`}
+    >
       {/* Background image. An <img> rather than a CSS background so the preload
           in index.html applies and the browser can pick a size per viewport. */}
       <img
