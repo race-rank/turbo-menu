@@ -8,7 +8,8 @@ import { pluralDrinks } from './CategoryTiles';
 
 interface CategoryPickerBarProps {
   current: DrinkCategory;
-  christmas: boolean;
+  /** What hangs below the sticky header, so the bar can clear it. */
+  headerDecoration?: 'garland' | 'strip' | null;
   onOpen: () => void;
   onSearch: () => void;
 }
@@ -18,13 +19,14 @@ interface CategoryPickerBarProps {
  * the current section ("Cocktails ▾", opens the categories sheet) and a search
  * button. Fixed, not sticky, so showing it never moves the page.
  */
-export const CategoryPickerBar: React.FC<CategoryPickerBarProps> = ({ current, christmas, onOpen, onSearch }) => (
+export const CategoryPickerBar: React.FC<CategoryPickerBarProps> = ({ current, headerDecoration = null, onOpen, onSearch }) => (
   <div
     data-testid="category-picker-bar"
-    // The extra top padding at Christmas clears the garland hanging below the header.
+    // Extra top padding clears the Christmas garland (13 px) or the New Year's
+    // sparkle strip (7 px) hanging below the header.
     className={cn(
       'fixed inset-x-0 top-[var(--sticky-header-h,105px)] z-20 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 motion-safe:animate-in motion-safe:fade-in',
-      christmas ? 'pt-4' : 'pt-2',
+      headerDecoration === 'garland' ? 'pt-4' : headerDecoration === 'strip' ? 'pt-3' : 'pt-2',
       'pb-2',
     )}
   >

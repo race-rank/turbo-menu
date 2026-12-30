@@ -1,6 +1,6 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
-import { THEME_DOC_ID, parseThemeDoc, type SeasonalTheme } from '@/services/seasonalTheme';
+import { THEME_DOC_ID, parseThemeDoc, themeDocFields, type SeasonalTheme } from '@/services/seasonalTheme';
 
 const themeRef = () => doc(firestore, 'menu', THEME_DOC_ID);
 
@@ -11,5 +11,5 @@ export const getSeasonalTheme = async (): Promise<SeasonalTheme> => {
 };
 
 /** Admin only; the rules refuse anyone else. */
-export const setChristmasTheme = (on: boolean): Promise<void> =>
-  setDoc(themeRef(), { christmas: on, updatedAt: serverTimestamp() });
+export const setSeasonalTheme = (theme: SeasonalTheme): Promise<void> =>
+  setDoc(themeRef(), { ...themeDocFields(theme), updatedAt: serverTimestamp() });

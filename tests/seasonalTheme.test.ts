@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
-  THEME_STORAGE_KEY, isCustomerPath, parseThemeDoc, readCachedTheme, writeCachedTheme,
+  THEME_STORAGE_KEY, isCustomerPath, parseThemeDoc, readCachedTheme, themeDocFields, writeCachedTheme,
 } from '../src/services/seasonalTheme';
 
 describe('seasonal theme: pure rules', () => {
-  it('is Christmas only when the document says christmas: true', () => {
+  it('reads the theme field, and the older christmas: true', () => {
+    expect(parseThemeDoc({ theme: 'christmas' })).toBe('christmas');
+    expect(parseThemeDoc({ theme: 'newyear', christmas: false })).toBe('newyear');
     expect(parseThemeDoc({ christmas: true })).toBe('christmas');
-    for (const data of [{ christmas: false }, { christmas: 'true' }, {}, null, undefined, 'christmas']) {
+    expect(parseThemeDoc({ theme: null, christmas: false })).toBeNull();
+    for (const data of [{ christmas: false }, { christmas: 'true' }, { theme: 'easter' }, {}, null, undefined, 'christmas']) {
       expect(parseThemeDoc(data)).toBeNull();
     }
+  });
+
+  it('writes both fields, so a page still on the old code shows no stale Christmas', () => {
+    expect(themeDocFields('newyear')).toEqual({ theme: 'newyear', christmas: false });
+    expect(themeDocFields('christmas')).toEqual({ theme: 'christmas', christmas: true });
+    expect(themeDocFields(null)).toEqual({ theme: null, christmas: false });
   });
 
   it('applies to customer pages and never to staff pages', () => {
@@ -33,7 +42,11 @@ describe('seasonal theme: pure rules', () => {
     writeCachedTheme(storage, 'christmas');
     expect(store.get(THEME_STORAGE_KEY)).toBe('christmas');
     expect(readCachedTheme(storage)).toBe('christmas');
+    writeCachedTheme(storage, 'newyear');
+    expect(readCachedTheme(storage)).toBe('newyear');
     writeCachedTheme(storage, null);
+    expect(readCachedTheme(storage)).toBeNull();
+    store.set(THEME_STORAGE_KEY, 'easter');
     expect(readCachedTheme(storage)).toBeNull();
   });
 

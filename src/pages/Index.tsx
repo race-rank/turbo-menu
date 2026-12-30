@@ -16,6 +16,7 @@ import { NavigationSidebar } from '@/components/NavigationSidebar';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
 import { RatePromptDialog } from '@/components/RatePromptDialog';
 import { Snowfall } from '@/components/christmas/Snowfall';
+import { Confetti } from '@/components/newyear/Confetti';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { Slider } from "@/components/ui/slider";
@@ -94,7 +95,7 @@ const Index = () => {
   const location = useLocation();
   const { setTable } = useTable();
   const { user } = useAuth();
-  const { christmas } = useSeasonalTheme();
+  const { christmas, newYear } = useSeasonalTheme();
   const reducedMotion = usePrefersReducedMotion();
   // /save-favourite: the same menu, but every "add to cart" saves a favourite.
   const saveMode = isSaveFavoriteMode(location.pathname);
@@ -800,6 +801,7 @@ const Index = () => {
     // it (StickyFooter and OrderStatusTracker publish their heights).
     <div className="min-h-screen pb-[max(6rem,calc(var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)_+_1rem))]">
       {christmas && <Snowfall />}
+      {newYear && <Confetti />}
       <StickyHeader>
         <header className="flex items-center justify-between p-1">
           <NavigationSidebar />

@@ -2,6 +2,8 @@ import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { SantaFlyover } from '@/components/christmas/SantaFlyover';
+import { Fireworks } from '@/components/newyear/Fireworks';
+import { NewYearCountdown } from '@/components/newyear/NewYearCountdown';
 
 const MORE_TEXT = `Discover carefully crafted signature blends or create your own unique mix through our menu.
 
@@ -17,7 +19,7 @@ Your Turbo experience.`;
  * to fill 1.5 screens before the builder; the rest of the text is one tap away.
  */
 export const WelcomeHeader: React.FC = () => {
-  const { christmas } = useSeasonalTheme();
+  const { christmas, newYear } = useSeasonalTheme();
   const [open, setOpen] = useState(false);
   const moreId = useId();
   return (
@@ -47,6 +49,7 @@ export const WelcomeHeader: React.FC = () => {
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-black/70" />
       
       {christmas && <SantaFlyover />}
+      {newYear && <Fireworks />}
 
       {/* Content */}
       <div className="relative z-10 px-4">
@@ -55,6 +58,7 @@ export const WelcomeHeader: React.FC = () => {
             Merry Christmas
           </p>
         )}
+        {newYear && <NewYearCountdown />}
         <h1 className="text-3xl font-bold uppercase text-white mb-2 drop-shadow-lg tracking-wider">Welcome to Turbo</h1>
         <p className="text-white/90 text-base drop-shadow-md">Where premium hookah meets creativity.</p>
         <button

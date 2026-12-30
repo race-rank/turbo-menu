@@ -2,20 +2,24 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { useLocation } from 'react-router-dom';
 import { getSeasonalTheme } from '@/services/themeService';
 import {
-  CHRISTMAS_CLASS, isCustomerPath, readCachedTheme, writeCachedTheme, type SeasonalTheme,
+  THEME_CLASSES, isCustomerPath, readCachedTheme, writeCachedTheme, type SeasonalTheme,
 } from '@/services/seasonalTheme';
 
 interface SeasonalThemeValue {
   /** What the admin switch says, everywhere. */
   theme: SeasonalTheme;
+  /** The theme that applies to the page being shown: null on staff pages. */
+  active: SeasonalTheme;
   /** True when the Christmas look applies to the page being shown. */
   christmas: boolean;
+  /** True when the New Year's Eve look applies to the page being shown. */
+  newYear: boolean;
   /** The admin page calls this after saving, so the switch reflects it at once. */
   setTheme: (theme: SeasonalTheme) => void;
 }
 
 const SeasonalThemeContext = createContext<SeasonalThemeValue>({
-  theme: null, christmas: false, setTheme: () => {},
+  theme: null, active: null, christmas: false, newYear: false, setTheme: () => {},
 });
 
 const safeLocalStorage = (): Storage | undefined => {
@@ -45,20 +49,24 @@ export const SeasonalThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => { cancelled = true; };
   }, []);
 
-  const christmas = theme === 'christmas' && isCustomerPath(pathname);
+  const active: SeasonalTheme = isCustomerPath(pathname) ? theme : null;
 
   useEffect(() => {
-    document.documentElement.classList.toggle(CHRISTMAS_CLASS, christmas);
-  }, [christmas]);
+    for (const [name, className] of Object.entries(THEME_CLASSES)) {
+      document.documentElement.classList.toggle(className, active === name);
+    }
+  }, [active]);
 
   const value = useMemo<SeasonalThemeValue>(() => ({
     theme,
-    christmas,
+    active,
+    christmas: active === 'christmas',
+    newYear: active === 'newyear',
     setTheme: (next) => {
       setThemeState(next);
       writeCachedTheme(safeLocalStorage(), next);
     },
-  }), [theme, christmas]);
+  }), [theme, active]);
 
   return <SeasonalThemeContext.Provider value={value}>{children}</SeasonalThemeContext.Provider>;
 };
