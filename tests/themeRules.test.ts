@@ -30,4 +30,10 @@ describe('menu/theme', () => {
     await assertFails(setDoc(doc(env.authenticatedContext('alice').firestore(), 'menu/theme'), theme));
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'menu/theme'), theme));
   });
+
+  test('the New Year\'s Eve document is admin-only too', async () => {
+    const newYear = { theme: 'newyear', christmas: false, updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(env.authenticatedContext('staff', { admin: true }).firestore(), 'menu/theme'), newYear));
+    await assertFails(setDoc(doc(env.authenticatedContext('alice').firestore(), 'menu/theme'), newYear));
+  });
 });

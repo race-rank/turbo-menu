@@ -42,7 +42,8 @@ import { DatabaseHookah, DatabaseTobaccoType, DatabaseFlavor, DatabaseRecommende
 import type { FeaturedHookah } from '@/types/database';
 import { MAX_PROMO_TEXT_LENGTH } from '@/services/hookahOfTheDay';
 import { Checkbox } from '@/components/ui/checkbox';
-import { setChristmasTheme } from '@/services/themeService';
+import { setSeasonalTheme } from '@/services/themeService';
+import type { SeasonalTheme } from '@/services/seasonalTheme';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import {
   Select,
@@ -54,6 +55,17 @@ import {
 import { FileUpload } from '@/components/ui/file-upload';
 import { FLAVOR_NAMES_EN, flavorKey, flavorNameEn } from '@/services/flavorNames';
 import { TOBACCO_GUIDE } from '@/services/tobaccoGuide';
+
+const THEME_LABELS: Record<Exclude<SeasonalTheme, null>, string> = {
+  christmas: 'Christmas',
+  newyear: "New Year's Eve",
+};
+
+const THEME_OPTIONS: { value: SeasonalTheme; label: string }[] = [
+  { value: null, label: 'Off' },
+  { value: 'christmas', label: THEME_LABELS.christmas },
+  { value: 'newyear', label: THEME_LABELS.newyear },
+];
 
 const MenuManagement = () => {
   const [hookahs, setHookahs] = useState<DatabaseHookah[]>([]);
@@ -199,12 +211,13 @@ const MenuManagement = () => {
   // single id - so there is nothing to clear first.
   // Customers pick it up on their next page load. Not part of the menu
   // snapshot, so no republish is needed.
-  const handleChristmasTheme = async (on: boolean) => {
+  const handleSeasonalTheme = async (next: SeasonalTheme) => {
+    if (next === theme) return;
     setThemeSaving(true);
     try {
-      await setChristmasTheme(on);
-      setTheme(on ? 'christmas' : null);
-      toast({ title: on ? 'Christmas theme on' : 'Christmas theme off' });
+      await setSeasonalTheme(next);
+      setTheme(next);
+      toast({ title: next ? `${THEME_LABELS[next]} theme on` : 'Seasonal theme off' });
     } catch (error) {
       console.error('Error saving the theme:', error);
       toast({ title: 'Could not change the theme', description: 'Try again.', variant: 'destructive' });
@@ -583,21 +596,32 @@ const MenuManagement = () => {
               </Button>
             </div>
 
-            <Card className="bg-turbo-card border-red-500/40 mb-6">
-              <CardContent className="flex items-center justify-between gap-4 p-4">
+            <Card className="bg-turbo-card border-amber-400/40 mb-6">
+              <CardContent className="space-y-3 p-4">
                 <div>
-                  <h3 className="font-semibold">Christmas theme</h3>
+                  <h3 id="seasonal-theme-label" className="font-semibold">Seasonal theme</h3>
                   <p className="text-xs text-turbo-muted">
-                    Christmas colours on every customer page, with Santa, snow and a
-                    garland on the menu. Staff pages are not affected.
+                    Changes the colours and decorations on every customer page. Christmas:
+                    Santa, snow and a garland. New Year's Eve: midnight blue and gold,
+                    fireworks, confetti and a countdown to midnight. Staff pages are not affected.
                   </p>
                 </div>
-                <Switch
-                  checked={theme === 'christmas'}
-                  onCheckedChange={handleChristmasTheme}
-                  disabled={themeSaving}
-                  aria-label="Christmas theme"
-                />
+                <div role="radiogroup" aria-labelledby="seasonal-theme-label" className="flex flex-wrap gap-2">
+                  {THEME_OPTIONS.map(({ value, label }) => (
+                    <Button
+                      key={label}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme === value}
+                      variant={theme === value ? 'default' : 'outline'}
+                      disabled={themeSaving}
+                      onClick={() => handleSeasonalTheme(value)}
+                      className="min-h-11"
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               </CardContent>
             </Card>
 

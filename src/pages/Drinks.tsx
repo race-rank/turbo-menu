@@ -18,6 +18,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { categoryLabel } from '@/services/categoryLabel';
 import { searchDrinks } from '@/services/drinkSearch';
 import { Snowfall } from '@/components/christmas/Snowfall';
+import { Confetti } from '@/components/newyear/Confetti';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { useDrinksMenu } from '@/hooks/useDrinksMenu';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
@@ -70,7 +71,7 @@ const Drinks = () => {
   useEffect(() => { rememberMenu('drinks'); }, []);
 
   const { state, addItem, updateQuantity, getItemCount } = useCart();
-  const { christmas } = useSeasonalTheme();
+  const { christmas, newYear } = useSeasonalTheme();
   const { menu, status, retry } = useDrinksMenu();
   const [openDrink, setOpenDrink] = useState<Drink | null>(null);
 
@@ -198,6 +199,7 @@ const Drinks = () => {
     // it (StickyFooter and OrderStatusTracker publish their heights).
     <div className="min-h-screen pb-[max(6rem,calc(var(--order-footer-h,0px)_+_var(--order-tracker-h,0px)_+_1rem))]">
       {christmas && <Snowfall />}
+      {newYear && <Confetti />}
       <StickyHeader>
         <header className="flex items-center justify-between p-1">
           <NavigationSidebar />
@@ -217,7 +219,7 @@ const Drinks = () => {
       {showPicker && currentCategory && (
         <CategoryPickerBar
           current={currentCategory}
-          christmas={christmas}
+          headerDecoration={christmas ? 'garland' : newYear ? 'strip' : null}
           onOpen={() => setPickerOpen(true)}
           onSearch={goToSearch}
         />

@@ -2,6 +2,7 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useSeasonalTheme } from '@/contexts/SeasonalThemeContext';
 import { ChristmasGarland } from '@/components/christmas/ChristmasGarland';
+import { SparkleStrip } from '@/components/newyear/SparkleStrip';
 
 interface StickyHeaderProps {
   children: ReactNode;
@@ -10,7 +11,7 @@ interface StickyHeaderProps {
 
 export const StickyHeader: React.FC<StickyHeaderProps> = ({ children, className }) => {
   const [scrolled, setScrolled] = useState(false);
-  const { christmas } = useSeasonalTheme();
+  const { christmas, newYear } = useSeasonalTheme();
   const ref = useRef<HTMLElement>(null);
 
   // Publishes the header's height as --sticky-header-h so things that stick
@@ -55,6 +56,7 @@ export const StickyHeader: React.FC<StickyHeaderProps> = ({ children, className 
         {children}
       </div>
       {christmas && <ChristmasGarland />}
+      {newYear && <SparkleStrip />}
     </header>
   );
 };

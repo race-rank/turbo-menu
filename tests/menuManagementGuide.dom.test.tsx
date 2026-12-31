@@ -39,7 +39,7 @@ vi.mock('../src/services/menuService', () => ({
 vi.mock('../src/components/NavigationSidebar', () => ({ NavigationSidebar: () => null }));
 vi.mock('../src/components/admin/CommunityMixesAdmin', () => ({ CommunityMixesAdmin: () => null }));
 vi.mock('../src/contexts/SeasonalThemeContext', () => ({ useSeasonalTheme: () => ({ theme: 'default', setTheme: () => {}, christmas: false }) }));
-vi.mock('../src/services/themeService', () => ({ setChristmasTheme: vi.fn() }));
+vi.mock('../src/services/themeService', () => ({ setSeasonalTheme: vi.fn() }));
 vi.mock('../src/hooks/use-toast', () => ({ toast: vi.fn() }));
 
 const { default: MenuManagement } = await import('../src/pages/MenuManagement');

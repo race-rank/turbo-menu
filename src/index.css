@@ -83,6 +83,74 @@ All colors MUST be HSL.
   }
 }
 
+/*
+ * New Year's Eve theme: midnight navy with gold. Same mechanism as Christmas.
+ * Buttons keep dark text on the gold accent, like the normal teal.
+ */
+@layer base {
+  :root.theme-newyear {
+    --background: 228 45% 6%;
+    --card: 228 36% 10%;
+    --popover: 228 36% 10%;
+    --secondary: 228 30% 14%;
+    --muted: 228 30% 14%;
+    --border: 228 24% 21%;
+    --input: 228 30% 14%;
+
+    --primary: 43 85% 58%;
+    --primary-foreground: 228 45% 7%;
+    --accent: 43 85% 58%;
+    --accent-foreground: 228 45% 7%;
+    --ring: 43 85% 58%;
+
+    --turbo-teal: 43 85% 58%;
+    --turbo-dark: 228 45% 6%;
+    --turbo-card: 228 36% 10%;
+    --turbo-text: 40 30% 96%;
+    --turbo-muted: 225 12% 72%;
+
+    --nye-gold: 43 90% 66%;
+  }
+
+  :root.theme-newyear main h2 {
+    color: hsl(var(--nye-gold));
+  }
+}
+
+.nye-piece {
+  position: absolute;
+  animation-name: nye-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes nye-confetti-fall {
+  from { transform: translate3d(0, -110vh, 0) rotate(0deg); }
+  50% { transform: translate3d(-12px, -5vh, 0) rotate(200deg); }
+  to { transform: translate3d(0, 110vh, 0) rotate(400deg); }
+}
+
+.nye-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 9999px;
+  opacity: 0;
+  transform: rotate(var(--a)) translateY(0);
+  animation: nye-spark 4.6s ease-out infinite both;
+}
+
+@keyframes nye-spark {
+  0% { transform: rotate(var(--a)) translateY(0) scale(1.4); opacity: 0; }
+  4% { opacity: 1; }
+  40% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(0.9); opacity: 0.85; }
+  58% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scale(0.6); opacity: 0; }
+  100% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1.12)); opacity: 0; }
+}
+
 .xmas-flake {
   position: absolute;
   border-radius: 9999px;
@@ -112,6 +180,12 @@ All colors MUST be HSL.
 @media (prefers-reduced-motion: reduce) {
   .xmas-flake { animation: none; }
   .xmas-sleigh-fly { animation: none; }
+  .nye-piece { animation: none; }
+  .nye-spark {
+    animation: none;
+    opacity: 0.5;
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -0.8));
+  }
 }
 
 @layer base {
